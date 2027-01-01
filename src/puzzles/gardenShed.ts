@@ -70,14 +70,30 @@ export function createGardenShed(scene: THREE.Scene) {
   const clue1 = `Torn page (1/2): Pot #1 = ${SYMBOLS[goal[0]]}, Pot #3 = ${SYMBOLS[goal[2]]}. Remainder hidden in Mirror House.`;
   const clue2 = `Scrap (2/2): Pots #2 & #4 use ${SYMBOLS[goal[1]]} and ${SYMBOLS[goal[3]]} — the last pot (#4) is ${SYMBOLS[goal[3]]}.`;
   let clue1Taken = false, clue2Taken = false, solved = false;
+  let feedbackText = '';
+  let feedbackUntil = 0;
 
   return (p: Vec3, use: boolean) => {
+    const now = performance.now();
+    if (now < feedbackUntil) return feedbackText;
     if (!clue1Taken && Math.hypot(p.x - 3, p.z - 10.2) < 1.2) {
-      if (use) { clue1Taken = true; note1.visible = false; emit('clueFound', { id: 'garden-order-1', text: clue1 }); }
+      if (use) {
+        clue1Taken = true; note1.visible = false;
+        emit('clueFound', { id: 'garden-order-1', text: clue1 });
+        feedbackText = 'Collected pot order page (1/2) — press J to view clues';
+        feedbackUntil = now + 2200;
+        return feedbackText;
+      }
       return 'Press E to collect the torn pot order page (1/2)';
     }
     if (!clue2Taken && Math.hypot(p.x + 38.5, p.z - 33.8) < 1.35) {
-      if (use) { clue2Taken = true; note2.visible = false; emit('clueFound', { id: 'garden-order-2', text: clue2 }); }
+      if (use) {
+        clue2Taken = true; note2.visible = false;
+        emit('clueFound', { id: 'garden-order-2', text: clue2 });
+        feedbackText = 'Collected pot order scrap (2/2) — press J to view clues';
+        feedbackUntil = now + 2200;
+        return feedbackText;
+      }
       return 'Press E to collect the torn pot scrap (2/2)';
     }
     if (solved) return '';
@@ -90,8 +106,13 @@ export function createGardenShed(scene: THREE.Scene) {
         if (pots.every((q, index) => q.index === goal[index])) {
           solved = true;
           emit('puzzleSolved', { reward: 'hammer' });
+          feedbackText = 'All pots aligned! You found the Hammer.';
+          feedbackUntil = now + 2800;
+          return feedbackText;
         }
-        return `A soft click! Pot #${pots.indexOf(pot) + 1} is set.`;
+        feedbackText = `A soft click! Pot #${pots.indexOf(pot) + 1} is set.`;
+        feedbackUntil = now + 1500;
+        return feedbackText;
       }
     }
     return `Press E to turn Pot #${pots.indexOf(pot) + 1} (${SYMBOLS[pot.index]})`;

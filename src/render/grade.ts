@@ -119,12 +119,16 @@ const GRADE_SHADER = {
       vec2 radial = normalize(centered + vec2(0.00001));
       float edgeWeight = smoothstep(0.18, 0.78, radius);
       float aberration = (uAberration + uDanger * uDangerAberration) * edgeWeight;
-      float wavering = sin(vUv.y * 31.0 + uTime * 2.7) * cos(vUv.x * 17.0 - uTime * 1.8);
-      vec2 distortedUv = clamp(vUv + radial * wavering * uDanger * 0.00065 * edgeWeight, vec2(0.001), vec2(0.999));
       vec3 source;
-      source.r = texture2D(tDiffuse, distortedUv + radial * aberration).r;
-      source.g = texture2D(tDiffuse, distortedUv).g;
-      source.b = texture2D(tDiffuse, distortedUv - radial * aberration).b;
+      if (uDanger > 0.02) {
+        float wavering = sin(vUv.y * 31.0 + uTime * 2.7) * cos(vUv.x * 17.0 - uTime * 1.8);
+        vec2 distortedUv = clamp(vUv + radial * wavering * uDanger * 0.00065 * edgeWeight, vec2(0.001), vec2(0.999));
+        source.r = texture2D(tDiffuse, distortedUv + radial * aberration).r;
+        source.g = texture2D(tDiffuse, distortedUv).g;
+        source.b = texture2D(tDiffuse, distortedUv - radial * aberration).b;
+      } else {
+        source = texture2D(tDiffuse, vUv).rgb;
+      }
       float luma = dot(source, vec3(0.2126, 0.7152, 0.0722));
       vec3 c = gradeColor(source, luma);
       float vignetteAmount = uVignette + uDanger * uDangerVignette;
@@ -170,7 +174,7 @@ export function createGrade(
   try {
     if (renderer.capabilities.isWebGL2) {
       target = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {
-        type: THREE.HalfFloatType,
+        type: THREE.UnsignedByteType,
         depthBuffer: true,
         stencilBuffer: false,
       });

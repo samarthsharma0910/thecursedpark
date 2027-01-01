@@ -75,9 +75,26 @@ export function createDiary(scene: THREE.Scene) {
     panel.querySelector('#diary-close')?.addEventListener('click', close);
   };
 
+  const picked = new Set<number>(data.pages);
+  let feedbackText = '';
+  let feedbackUntil = 0;
+
   return {
     get open() { return backdrop.style.display === 'flex'; },
     close,
+    reset() {
+      picked.clear();
+      data.pages = [];
+      data.clues = {};
+      feedbackText = '';
+      feedbackUntil = 0;
+      pages.forEach((m, i) => {
+        m.visible = true;
+        if (!m.parent) scene.add(m);
+        m.position.set(spots[i][0], 0.7, spots[i][1]);
+      });
+      save();
+    },
     toggle() {
       if (backdrop.style.display === 'flex') {
         close();
@@ -87,15 +104,29 @@ export function createDiary(scene: THREE.Scene) {
       }
     },
     update(dt: number, p: Vec3, use: boolean) {
-      let text = '';
-      pages.forEach((m, i) => {
-        if (!m.visible) return;
+      const now = performance.now();
+      let consumed = false;
+      let prompt = '';
+      for (let i = 0; i < pages.length; i += 1) {
+        const m = pages[i];
+        if (!m.visible || picked.has(i)) continue;
         m.rotation.y += dt;
-        if (Math.hypot(m.position.x - p.x, m.position.z - p.z) > 1.3) return;
-        text = 'Press E to take the diary page';
-        if (use) { m.visible = false; data.pages.push(i); save(); }
-      });
-      return text;
+        if (consumed || Math.hypot(m.position.x - p.x, m.position.z - p.z) > 1.3) continue;
+        if (use) {
+          consumed = true;
+          picked.add(i);
+          m.visible = false;
+          scene.remove(m);
+          if (!data.pages.includes(i)) data.pages.push(i);
+          save();
+          feedbackText = `Diary page ${data.pages.length}/4 collected — press J to read`;
+          feedbackUntil = now + 2400;
+        } else {
+          prompt = 'Press E to take the diary page';
+        }
+      }
+      if (now < feedbackUntil) return feedbackText;
+      return prompt;
     },
   };
 }

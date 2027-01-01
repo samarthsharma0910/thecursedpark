@@ -193,20 +193,19 @@ export function createCctvRoom(scene: THREE.Scene, renderer: THREE.WebGLRenderer
   const interact = (p: Vec3, use: boolean): string => {
     const nearMonitor = Math.hypot(p.x - (room.x - 0.25), p.z - (room.z - 1.6)) < 2.6;
     if (nearMonitor) {
-      checkingTimer = 3.5;
-      if (!alertActive || lastAlertCam !== activeCam) {
-        alertActive = true;
-        lastAlertCam = activeCam;
-        emit('cctvAlert', { cameraIndex: activeCam, active: true, position: { x: room.x, y: 0, z: room.z + room.d / 2 + 0.8 } });
-      }
       if (use) {
+        checkingTimer = 3.5;
         if (access && !codeSpotted && activeCam === 3) {
           codeSpotted = true;
           emit('clueFound', { id: 'cctv-cabinet-code', text: `CCTV Cam 4 cabinet code: ${cabinetCode}` });
+          alertActive = true;
+          lastAlertCam = activeCam;
+          emit('cctvAlert', { cameraIndex: activeCam, active: true, position: { x: room.x, y: 0, z: room.z + room.d / 2 + 0.8 } });
           return `Code ${cabinetCode} logged from Cam 4! Cabinet unlocked.`;
         }
         activeCam = (activeCam + 1) % cameras.length;
         labelMat.map = labelTextures[activeCam];
+        alertActive = true;
         lastAlertCam = activeCam;
         emit('cctvAlert', { cameraIndex: activeCam, active: true, position: { x: room.x, y: 0, z: room.z + room.d / 2 + 0.8 } });
       }

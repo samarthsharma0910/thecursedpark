@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { on } from '../shared/events';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { modelUrl } from '../world/models';
+import { loadModel } from '../world/models';
 
 const BENCHES = [[3, 10.2], [-3, -20], [30, 3], [-42, -3]]; // same as map.ts
 const VANISH_AT = 4.5;  // metres: she disappears when you get this close
@@ -13,38 +12,18 @@ function loadGlbRig(name: string, targetHeight: number): {
   root: THREE.Group;
   updateMixer: (dt: number) => void;
 } {
-  const root = new THREE.Group();
-  let mixer: THREE.AnimationMixer | null = null;
-  new GLTFLoader().load(
-    modelUrl(name),
-    gltf => {
-      const model = gltf.scene;
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new THREE.Vector3());
-      model.scale.setScalar(targetHeight / Math.max(size.y, 0.001));
-      model.updateMatrixWorld(true);
-      bounds.setFromObject(model);
-      const center = bounds.getCenter(new THREE.Vector3());
-      model.position.set(-center.x, -bounds.min.y, -center.z);
-      model.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return;
-        object.castShadow = object.receiveShadow = true;
-        const mats = Array.isArray(object.material) ? object.material : [object.material];
-        mats.forEach(mat => { mat.fog = false; });
-      });
-      root.add(model);
-      if (gltf.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(model);
-        for (const clip of gltf.animations) mixer.clipAction(clip).play();
-      }
-    },
-    undefined,
-    error => console.error(`[jumpscare] Failed to load ${name} model:`, error),
-  );
+  const root = loadModel(name, targetHeight, model => {
+    model.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.castShadow = false;
+      object.receiveShadow = false;
+      const mats = Array.isArray(object.material) ? object.material : [object.material];
+      mats.forEach(mat => { mat.fog = false; });
+    });
+  });
   return {
     root,
-    updateMixer: (dt: number) => mixer?.update(dt),
+    updateMixer: () => {},
   };
 }
 

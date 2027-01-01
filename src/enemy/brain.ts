@@ -479,8 +479,8 @@ export function createEnemy(scene: THREE.Scene, physics?: RAPIER.World, options:
       gltf.scene.position.set(-center.x, -scaledBox.min.y, -center.z);
       gltf.scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
-          object.castShadow = true;
-          object.receiveShadow = true;
+          object.castShadow = false;
+          object.receiveShadow = false;
         }
       });
       if (gltf.animations.length > 0) {
@@ -828,13 +828,16 @@ export function createEnemy(scene: THREE.Scene, physics?: RAPIER.World, options:
       hairLocks[i].rotation.x = heldStill ? 0 : Math.sin(elapsed * (0.48 + i * 0.013) + hairPhase + i) * 0.07;
       hairLocks[i].rotation.z = heldStill ? 0 : Math.sin(elapsed * 0.31 + i * 0.8 + hairPhase) * 0.045;
     }
-    // Animate only the gown's radial profile for a faint, irregular fabric settle.
-    for (let i = 0; i < gownPosition.count; i += 1) {
-      const x = gownBase[i * 3]; const y = gownBase[i * 3 + 1]; const z = gownBase[i * 3 + 2];
-      const wave = heldStill ? 0 : Math.sin(elapsed * 1.1 + y * 4.2 + Math.atan2(z, x) * 2 + hairPhase) * 0.006;
-      gownPosition.setXYZ(i, x + x * wave, y, z + z * wave);
+    // Animate only the fallback procedural gown when it is actually visible.
+    if (root.visible) {
+      for (let i = 0; i < gownPosition.count; i += 1) {
+        const x = gownBase[i * 3]; const y = gownBase[i * 3 + 1]; const z = gownBase[i * 3 + 2];
+        const wave = heldStill ? 0 : Math.sin(elapsed * 1.1 + y * 4.2 + Math.atan2(z, x) * 2 + hairPhase) * 0.006;
+        gownPosition.setXYZ(i, x + x * wave, y, z + z * wave);
+      }
+      gownPosition.needsUpdate = true;
+      gown.geometry.computeVertexNormals();
     }
-    gownPosition.needsUpdate = true; gown.geometry.computeVertexNormals();
     g.position.set(pos.x, pos.y, pos.z);
     g.rotation.y = movement.getYaw();
     g.visible = !movement.isTraversingTunnel() && !hauntHidden;

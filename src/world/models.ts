@@ -32,7 +32,8 @@ function getNormalizedTemplate(name: string, path: string, targetHeight: number,
   template.position.set(-center.x, -bounds.min.y, -center.z);
   template.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return;
-    object.castShadow = object.receiveShadow = true;
+    object.castShadow = false;
+    object.receiveShadow = false;
   });
   normalizedTemplates.set(key, template);
   return template;
@@ -49,7 +50,8 @@ export function loadModel(
     new THREE.BoxGeometry(targetHeight * 0.38, targetHeight, targetHeight * 0.18),
     new THREE.MeshStandardMaterial({ color: 0x393630, roughness: 0.9 }),
   );
-  placeholder.castShadow = placeholder.receiveShadow = true;
+  placeholder.castShadow = false;
+  placeholder.receiveShadow = true;
   root.add(placeholder);
 
   const path = modelUrl(name);

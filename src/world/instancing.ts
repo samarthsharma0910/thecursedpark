@@ -79,7 +79,7 @@ export function createScatter(scene: THREE.Scene) {
         }
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.castShadow = options.castShadow ?? true;
+        mesh.castShadow = options.castShadow ?? false;
         mesh.receiveShadow = options.receiveShadow ?? true;
         mesh.matrixAutoUpdate = false;
         mesh.updateMatrix();

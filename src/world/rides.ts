@@ -283,7 +283,10 @@ export function createRides(scene: THREE.Scene, options: RidesOptions = {}) {
     const center = bounds.getCenter(new THREE.Vector3());
     model.position.set(-center.x, -bounds.min.y, -center.z);
     model.traverse(object => {
-      if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = false;
+        object.receiveShadow = false;
+      }
     });
     carousel.add(model);
   }, undefined, error => console.error('[rides] Failed to load carousel model:', error));
@@ -349,8 +352,8 @@ export function createRides(scene: THREE.Scene, options: RidesOptions = {}) {
 
       model.traverse(object => {
         if (object instanceof THREE.Mesh) {
-          object.castShadow = true;
-          object.receiveShadow = true;
+          object.castShadow = false;
+          object.receiveShadow = false;
         }
       });
       ferrisBase.add(model);
@@ -423,7 +426,7 @@ export function createRides(scene: THREE.Scene, options: RidesOptions = {}) {
   };
 
   const update = (dt: number, playerPos?: Vec3, enemyPos?: Vec3): void => {
-    if (playerPos && Math.hypot(playerPos.x - RIDE_POSITIONS.ferris.x, playerPos.z - RIDE_POSITIONS.ferris.z) < 70) loadFerris();
+    if (playerPos && Math.hypot(playerPos.x - RIDE_POSITIONS.ferris.x, playerPos.z - RIDE_POSITIONS.ferris.z) < 42) loadFerris();
     controller.update(dt, playerPos, enemyPos);
     carousel.rotation.y = controller.carouselAngle;
     if (wheelGroup) {

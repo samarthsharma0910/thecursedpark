@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import bgUrl from '../../Moonlit Haunted Carnival Gateway.png';
 
 const TITLE = 'THE CURSED PARK';
 const BYLINE = 'by Rudraksh Solutionz';
@@ -18,7 +19,7 @@ const HINTS = [
   'Headphones on. Lights off.',
 ];
 
-const BG_URL = '/Moonlit Haunted Carnival Gateway.png'; // public/loading-bg.png
+const BG_URL = bgUrl;
 
 const CSS = `
 #loading{
@@ -223,6 +224,7 @@ export function createLoading() {
   const manager = THREE.DefaultLoadingManager;
   manager.onStart = () => { filesPending = true; };
   manager.onLoad = () => { filesPending = false; };
+  manager.onError = () => { filesPending = false; };
 
   // Title: 3D flip-in + subtle single drip per letter
   let n = 0;
@@ -261,13 +263,13 @@ export function createLoading() {
 
     // Advance milestones on a slow rhythm; hold on stalled steps
     const stepEvery = Math.max(420, (MIN_LOAD_MS - 800) / milestones.length);
-    const wanted = Math.min(stepIndex, Math.floor(t / stepEvery));
+    const wanted = Math.min(milestones.length - 1, Math.floor(t / stepEvery));
     if (wanted > stepIndex) stepIndex = wanted;
 
     const stepped = milestones[Math.min(stepIndex, milestones.length - 1)];
 
-    // Only finish when assets are ready, otherwise cap at 99
-    const canFinish = gameReady && !filesPending && t > MIN_LOAD_MS;
+    // Only finish when assets are ready, or after a safety timeout so loading never hangs forever.
+    const canFinish = gameReady && ((!filesPending && t > MIN_LOAD_MS) || t > MIN_LOAD_MS + 10000);
     target = canFinish ? 100 : Math.min(99, stepped);
 
     // Smooth crawl toward target

@@ -2,9 +2,9 @@ import { CONFIG } from '../shared/config';
 import { emit } from '../shared/events';
 
 export interface ClockOptions {
-  /** Real seconds per 1 in-game hour before evil hour (default: 120s -> 6 min for 12->3). */
+  /** Real seconds per 1 in-game hour before evil hour (default: CONFIG.hourSeconds = 300s). */
   hourSeconds?: number;
-  /** Real seconds for the final intense evil hour 3->4 (default: 240s -> 4 min). */
+  /** Real seconds for the final intense evil hour 3->4 (default: CONFIG.hourSeconds = 300s). */
   evilHourSeconds?: number;
   /** Hour at which evil hour starts (default: CONFIG.evilHour = 3). */
   evilHour?: number;
@@ -27,9 +27,8 @@ export function formatHour(hourFloat: number): string {
 }
 
 /**
- * Night Clock for "The Cursed Park" (12:00 a.m. -> 4:00 a.m., 10 real minutes total):
- * - 12:00 a.m. -> 3:00 a.m. takes 6 real minutes (120s per game hour)
- * - 3:00 a.m. -> 4:00 a.m. takes 4 real minutes (240s — the intense final hour)
+ * Night Clock for "The Cursed Park" (12:00 a.m. -> 4:00 a.m., 20 real minutes total):
+ * - Uses CONFIG.hourSeconds (300s = 5 min per game hour, 4 hours = 20 min total).
  *
  * Emits via shared event bus (`src/shared/events.ts`):
  * - `hourChanged` with `{ hour }` on each hour boundary (1, 2, 3, 4)
@@ -51,8 +50,8 @@ export class GameClock {
   private finished = false;
 
   constructor(options: ClockOptions = {}) {
-    this.hourSeconds = options.hourSeconds ?? 120;
-    this.evilHourSeconds = options.evilHourSeconds ?? 240;
+    this.hourSeconds = options.hourSeconds ?? CONFIG.hourSeconds;
+    this.evilHourSeconds = options.evilHourSeconds ?? CONFIG.hourSeconds;
     this.evilHour = options.evilHour ?? CONFIG.evilHour;
     this.endHour = options.endHour ?? CONFIG.endHour;
     this.timeScale = options.timeScale ?? 1;

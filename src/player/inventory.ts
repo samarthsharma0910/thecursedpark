@@ -42,11 +42,15 @@ export function createInventory(changed: (items: string[], selected: HeldItem) =
     select(available[(index + direction + available.length) % available.length]);
   };
   window.addEventListener('keydown', event => {
+    if (!document.pointerLockElement && event.target instanceof HTMLElement && event.target.closest('button,input,textarea')) return;
     const slot = Number(event.code.replace('Digit', '')) - 1;
     if (slot >= 0 && slot < ITEM_SLOTS.length && event.code.startsWith('Digit')) select(ITEM_SLOTS[slot]);
     if (event.code === 'KeyQ' && !event.repeat) cycle();
   });
-  window.addEventListener('wheel', event => cycle(event.deltaY >= 0 ? 1 : -1), { passive: true });
+  window.addEventListener('wheel', event => {
+    if (!document.pointerLockElement) return;
+    cycle(event.deltaY >= 0 ? 1 : -1);
+  }, { passive: true });
 
   notify();
   return {

@@ -27,7 +27,7 @@ import { createStats } from '../ui/stats';
 import { createJumpscare } from '../ui/jumpscare';
 import { crazy } from '../platform/crazy';
 import { createClock } from './clock';
-import { emit, on } from '../shared/events';
+import { on } from '../shared/events';
 import { createGrade, GRADE } from '../render/grade';
 import { createDistanceCuller } from '../render/culler';
 import { CONFIG, RIDE_POSITIONS } from '../shared/config';
@@ -45,15 +45,23 @@ export async function startGame() {
     new Promise<void>(resolve => window.setTimeout(resolve, 2000)),
   ]);
   await load();
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+  renderer.domElement.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    console.warn('[game] WebGL context lost; pausing render until restored.');
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    console.info('[game] WebGL context restored.');
+    renderer.shadowMap.needsUpdate = true;
+  });
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const stats = createStats(renderer, scene);
@@ -67,9 +75,11 @@ export async function startGame() {
     renderer.setSize(innerWidth, innerHeight);
     grade.resize();
   });
+  const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const map = createMap(scene, physics);
   physics.step();
+  await nextFrame();
   const staticOnly = (collider: RAPIER.Collider) => collider.parent() === null || collider.parent()?.isFixed() === true;
   const spawnPosition = { x: CONFIG.spawn.x, y: 0.87, z: CONFIG.spawn.z };
   const spawnRotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -89,7 +99,11 @@ export async function startGame() {
   const lighting = createLighting(scene);
   const sky = createSky(scene);
   const culler = createDistanceCuller(scene, { maxDistance: CONFIG.renderDistance });
-  renderer.render(scene, camera);
+  try {
+    renderer.render(scene, camera);
+  } catch (error) {
+    console.warn('[game] Pre-warm render skipped after error:', error);
+  }
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   const [rideModule, audioModule, enemyModule, testEnemyModule] = await Promise.all([
     import('../world/rides'), import('../audio/sound'), import('../enemy/brain'), import('../enemy/testEnemy'),
@@ -136,16 +150,19 @@ export async function startGame() {
   const menu = createMenu();
   const diary = createDiary(scene);
   const subtitles = createSubtitles();
+  await nextFrame();
   const shed = createGardenShed(scene);
   const pump = createPumpHouse(scene);
   const control = createControlRoom(scene);
   const mirror = createMirrorHouse(scene);
+  await nextFrame();
   const cctv = createCctvRoom(scene, renderer);
   const parkMap = createParkMap();
   parkMap.setTrees(map.treePositions);
   const rides = createRides(scene, {
     onSwingsStartle: () => audio.playSwingCreak(),
   });
+  await nextFrame();
   const playFullscreenVideo = (src: string, onDone: () => void, muteGameAudio = false) => {
     document.exitPointerLock();
     if (muteGameAudio) audio.setMuted(true);
@@ -202,7 +219,6 @@ export async function startGame() {
     canEnterHouse: houseIndex => houseIndex !== 4 || map.isCctvUnlocked(),
   });
   const enemy = TEST_ENEMY ? createTestEnemy(scene) : realEnemy;
-  let enemiesDisabled = false;
   let handlingCaught = false;
   let gameStarted = false;
 
@@ -299,6 +315,7 @@ export async function startGame() {
     playFullscreenVideo(introVideoUrl, () => {
       crazy.start();
       daySystem.startFreshRun();
+      diary.reset();
       hud.setDay(1, MAX_DAYS, MAX_DAYS);
       hud.setClock('12:00 a.m.', false);
       void dayTransition.showStartSequence(
@@ -320,7 +337,6 @@ export async function startGame() {
 
   addEventListener('keydown', e => {
     if (!gameStarted || start.style.display !== 'none' || menu.state.over || dayTransition.isBlocking() || handlingCaught) return;
-    if (import.meta.env.DEV && e.code === 'F3') { debug.hidden = !debug.hidden; e.preventDefault(); }
     if (e.code === 'KeyJ' && !menu.state.paused) {
       diary.toggle();
       if (diary.open) document.exitPointerLock();
@@ -329,27 +345,6 @@ export async function startGame() {
       if (e.code === 'Escape' && diary.open) { diary.close(); return; }
       if (e.code === 'KeyP') document.exitPointerLock();
       menu.pause(() => input.requestMouseLockWithRetry());
-    }
-    // test keys: friend ke events fake karne ke liye
-    if (import.meta.env.DEV && e.code === 'KeyK') {
-      emit('puzzleSolved', { reward: 'hammer' });
-      emit('puzzleSolved', { reward: 'tunnel' });
-      emit('puzzleSolved', { reward: 'power' });
-      emit('puzzleSolved', { reward: 'cctvAccess' });
-      emit('puzzleSolved', { reward: 'masterKey' });
-    }
-    if (import.meta.env.DEV && e.code === 'KeyT') emit('timeUp', {});
-    if (import.meta.env.DEV && e.code === 'KeyU') nightClock.jumpToHour(nightClock.getHour() + 1);
-    if (import.meta.env.DEV && e.code === 'F1') player?.teleport({ x: 3, z: 10 });
-    if (import.meta.env.DEV && e.code === 'F2') player?.teleport({ x: 34, z: -30 });
-    if (import.meta.env.DEV && e.code === 'F4') player?.teleport({ x: 32, z: 26 });
-    if (import.meta.env.DEV && e.code === 'F5') player?.teleport({ x: -36, z: 27 });
-    if (import.meta.env.DEV && e.code === 'F6') player?.teleport({ x: -14, z: -43 });
-    if (import.meta.env.DEV && e.code === 'F7') player?.teleport({ x: 0, z: CONFIG.park - 3 });
-    if (import.meta.env.DEV && e.code === 'F9') {
-      enemiesDisabled = !enemiesDisabled;
-      if (realEnemy) realEnemy.mesh.visible = !enemiesDisabled;
-      if (enemiesDisabled) grade.setDanger(0);
     }
   });
 
@@ -385,97 +380,162 @@ export async function startGame() {
       new THREE.BoxGeometry(0.28, 0.18, 0.28),
       new THREE.MeshStandardMaterial({ color: dropColors[item], roughness: 0.55, metalness: item === 'masterKey' ? 0.65 : 0.15 }),
     );
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
     mesh.position.set(pos.x, pos.y, pos.z);
     scene.add(mesh);
     droppedItems.push({ item, body, mesh });
   };
-  const debug = document.createElement('pre');
-  debug.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:20000;margin:0;padding:10px;background:#000e;color:#9f9;font:12px/1.45 monospace;white-space:pre-wrap;pointer-events:none;max-width:48vw';
-  debug.hidden = true;
-  document.body.append(debug);
-  let lastException = 'none';
-  let currentStuck = false;
   const disabledSubsystems = new Set<string>();
   const safe = <T>(name: string, task: () => T, fallback: T): T => {
     if (disabledSubsystems.has(name)) return fallback;
     try { return task(); }
     catch (error) {
       disabledSubsystems.add(name);
-      lastException = `${name}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
       console.error(`[game] Disabled failing subsystem: ${name}`, error);
       return fallback;
     }
   };
-  if (import.meta.env.DEV) {
-    window.addEventListener('error', event => { lastException = event.error?.stack ?? event.message; });
-    window.addEventListener('unhandledrejection', event => { lastException = String(event.reason?.stack ?? event.reason); });
-  }
   camera.position.set(CONFIG.spawn.x, 1.65, CONFIG.spawn.z);
-  parkMap.update(player.state.position, rides.controller.getLastEnemyReveal(), realEnemy?.movement.getPosition(), 0);
+  parkMap.update(player.state.position, rides.controller.getLastEnemyReveal(), undefined, 0);
+  let loadingOverlayEl: HTMLElement | null = document.getElementById('loading');
   renderer.setAnimationLoop(() => {
     try {
+    // Avoid hammering the GPU/CPU with full-scene renders while the loading screen covers the viewport.
+    if (loadingOverlayEl && loadingOverlayEl.isConnected) {
+      return;
+    }
+    loadingOverlayEl = null;
     renderer.info.reset();
     stats.begin();
     const dt = Math.min(clock.getDelta(), 0.05);
-    const use = input.takeUse();
-    if (use) player?.useHeldItem();
-    if (input.takeDrop() && gameStarted && !dayTransition.isBlocking() && !handlingCaught && start.style.display === 'none' && !menu.state.paused && !menu.state.over && !diary.open) {
+    const activePlay = gameStarted && !dayTransition.isBlocking() && !handlingCaught && start.style.display === 'none' && !menu.state.paused && !menu.state.over && !diary.open;
+    const use = activePlay ? input.takeUse() : (input.takeUse(), false);
+    if (activePlay && input.takeDrop()) {
       const dropped = inv.drop();
       if (dropped) spawnDroppedItem(dropped);
+    } else if (!activePlay) {
+      input.takeDrop();
     }
-    currentStuck = false;
     if (dayTransition.isBlocking() || handlingCaught) {
       input.lookX = input.lookY = 0;
     }
-    if (gameStarted && !dayTransition.isBlocking() && !handlingCaught && start.style.display === 'none' && !menu.state.paused && !menu.state.over && !diary.open) {
+    if (activePlay) {
       safe('clock', () => nightClock.update(dt), undefined);
       const evil = nightClock.isEvilHour();
       hud.setClock(nightClock.getFormattedTime(), evil);
       hud.stamina(player.getStamina(), player.isExhausted());
-      if (evil && !enemiesDisabled) {
+      if (evil) {
         const pulse = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(performance.now() * 0.005));
         grade.setDanger(Math.max(lastEnemyDanger, pulse));
       }
       const stuck = safe('jumpscare', () => scare(dt, player.state.hidden), false);
-      currentStuck = stuck;
       if (stuck) { input.lookX = input.lookY = 0; }
       else safe('player', () => player.update(dt), undefined);
       const p = player.state.position;
-      // no interaction while stuck
+      // Dispatch `use` to at most one interactable per press so nearby items/doors/wardrobes never conflict.
       const enemyPositions = realEnemy ? [realEnemy.movement.getPosition()] : [];
-      const texts = stuck ? [] : [
-        safe('map', () => map.update(dt, p, use, realEnemy?.movement.getPosition(), enemyPositions, audio.playDoorCreak), ''),
-        safe('shed puzzle', () => shed(p, use), ''), safe('pump puzzle', () => pump(p, use), ''),
-        safe('control puzzle', () => control(p, use), ''), safe('mirror puzzle', () => mirror(p, use), ''),
-        safe('CCTV room', () => cctv(p, use), ''), safe('rides interaction', () => rides(p, use), ''),
-        safe('gate interaction', () => gates(p, use), ''),
-        safe('diary', () => diary.update(dt, p, use), ''),
-        safe('dropped items', () => {
+      let useAvailable = use && !stuck;
+      let promptText = '';
+      const takePrompt = (text: string, consumed = false) => {
+        if (!promptText && text) promptText = text;
+        if (consumed) useAvailable = false;
+      };
+      if (stuck) {
+        promptText = '';
+      } else if (player.state.hidden) {
+        // Keep world animations & doors ticking for enemies, but isolate E exclusively to exiting the wardrobe.
+        safe('map', () => map.update(dt, p, false, realEnemy?.movement.getPosition(), enemyPositions, audio.playDoorCreak), '');
+        takePrompt(safe('hiding', () => hiding(useAvailable), ''), useAvailable);
+      } else {
+        const droppedText = safe('dropped items', () => {
           for (let idx = droppedItems.length - 1; idx >= 0; idx -= 1) {
             const entry = droppedItems[idx];
             const pos = entry.body.translation();
-            if (Math.hypot(pos.x - p.x, pos.z - p.z) < 1.5) {
-              if (use) {
+            if (Math.hypot(pos.x - p.x, pos.z - p.z) < 1.55) {
+              if (useAvailable) {
                 inv.pickup(entry.item);
                 scene.remove(entry.mesh);
+                entry.mesh.geometry.dispose();
+                (entry.mesh.material as THREE.Material).dispose();
                 physics.removeRigidBody(entry.body);
                 droppedItems.splice(idx, 1);
+                useAvailable = false;
                 return '';
               }
               return `Press E to pick up ${entry.item === 'masterKey' ? 'master key' : entry.item}`;
             }
           }
           return '';
-        }, ''),
-        safe('hiding', () => hiding(use), ''),
-      ];
+        }, '');
+        takePrompt(droppedText);
+
+        const diaryText = safe('diary', () => diary.update(dt, p, useAvailable && !promptText), '');
+        if (diaryText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(diaryText);
+        }
+
+        const shedText = safe('shed puzzle', () => shed(p, useAvailable && !promptText), '');
+        if (shedText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(shedText);
+        }
+
+        const pumpText = safe('pump puzzle', () => pump(p, useAvailable && !promptText), '');
+        if (pumpText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(pumpText);
+        }
+
+        const controlText = safe('control puzzle', () => control(p, useAvailable && !promptText), '');
+        if (controlText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(controlText);
+        }
+
+        const mirrorText = safe('mirror puzzle', () => mirror(p, useAvailable && !promptText), '');
+        if (mirrorText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(mirrorText);
+        }
+
+        const cctvText = safe('CCTV room', () => cctv(p, useAvailable && !promptText), '');
+        if (cctvText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(cctvText);
+        }
+
+        const gateText = safe('gate interaction', () => gates(p, useAvailable && !promptText), '');
+        if (gateText) {
+          if (useAvailable && !promptText) {
+            player.useHeldItem();
+            useAvailable = false;
+          }
+          takePrompt(gateText);
+        }
+
+        const ridesText = safe('rides interaction', () => rides(p, useAvailable && !promptText), '');
+        if (ridesText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(ridesText);
+        }
+
+        const mapText = safe('map', () => map.update(dt, p, useAvailable && !promptText, realEnemy?.movement.getPosition(), enemyPositions, audio.playDoorCreak), '');
+        if (mapText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(mapText);
+        }
+
+        const hideText = safe('hiding', () => hiding(useAvailable && !promptText), '');
+        if (hideText) {
+          if (useAvailable && !promptText) useAvailable = false;
+          takePrompt(hideText);
+        }
+      }
+      if (use && useAvailable) player.useHeldItem();
       const riding = rides.controller.isRidingFerris();
-      hud.prompt(
-        stuck ? ''
-          : enemiesDisabled && !riding ? `${texts.find(t => t) ?? ''} [DEV: Enemies OFF — F9]`.trim()
-          : texts.find(t => t) ?? input.pointerHint(),
-      );
+      hud.prompt(stuck ? '' : promptText || input.pointerHint());
       if (riding) {
         const seat = rides.getSeatWorld();
         camera.position.set(seat.x, seat.y, seat.z);
@@ -483,7 +543,7 @@ export async function startGame() {
       safe('pump visuals', () => pump.update(dt), undefined);
       safe('control visuals', () => control.update(dt), undefined);
       safe('mirror visuals', () => mirror.update(dt, p), undefined);
-      if (!stuck && !enemiesDisabled) {
+      if (!stuck) {
         safe('entity AI', () => enemy?.(dt, player.state), undefined);
       }
       safe('rides update', () => rides.update(dt, p, realEnemy?.movement.getPosition()), undefined);
@@ -509,7 +569,7 @@ export async function startGame() {
           : 'walk',
       ), undefined);
       safe('audio entity', () => {
-        if (!realEnemy || enemiesDisabled) {
+        if (!realEnemy) {
           audio.setEntityAudio(Infinity, false, dt);
           return;
         }
@@ -519,7 +579,8 @@ export async function startGame() {
         const seesPlayer = Boolean((sense?.canSeePlayer && !sense.playerHidden) || realEnemy.brain.getState() === 'chase');
         audio.setEntityAudio(dist, seesPlayer, dt);
       }, undefined);
-      safe('park map', () => parkMap.update(p, rides.controller.getLastEnemyReveal(), realEnemy?.movement.getPosition(), camera.rotation.y), undefined);
+      // Do not pass live entity coordinates to the map (only Ferris wheel reveals show a blip).
+      safe('park map', () => parkMap.update(p, rides.controller.getLastEnemyReveal(), undefined, camera.rotation.y), undefined);
       // Only run the expensive CCTV offscreen render pass when near the CCTV room!
       const nearCctv = Math.hypot(p.x - CONFIG.houses[4].x, p.z - CONFIG.houses[4].z) < 16;
       if (nearCctv) safe('CCTV render', () => cctv.update(dt, p), undefined);
@@ -540,22 +601,7 @@ export async function startGame() {
     safe('distance culler', () => culler.update(camera.position), undefined);
     safe('grade render', () => grade.render(dt), undefined);
     safe('stats', () => stats.end(), undefined);
-    if (import.meta.env.DEV && !debug.hidden) {
-      const p = player?.state.position;
-      debug.textContent = [
-        `held: ${input.heldKeys().join(', ') || '(none)'}`,
-        `move: x=${input.moveX.toFixed(1)} z=${input.moveZ.toFixed(1)}`,
-        `pointerLock: ${document.pointerLockElement ? 'yes' : 'no'}`,
-        `paused=${menu.state.paused} over=${menu.state.over} diary=${diary.open}`,
-        `hidden=${player?.state.hidden ?? false} stuck=${currentStuck}`,
-        `player: x=${p?.x.toFixed(2)} y=${p?.y.toFixed(2)} z=${p?.z.toFixed(2)}`,
-        player?.movementDebug() ?? 'actual movement: n/a',
-        `culler: vis=${culler.getStats().visible} culled=${culler.getStats().culled} (${CONFIG.renderDistance}m)`,
-        `last exception: ${lastException}`,
-      ].join('\n');
-    }
     } catch (error) {
-      lastException = `animation loop: ${error instanceof Error ? error.stack ?? error.message : String(error)}`;
       console.error('[game] Animation frame recovered after exception', error);
       try { grade.render(0); } catch { /* keep the next frame alive */ }
       try { stats.end(); } catch { /* diagnostics are optional */ }

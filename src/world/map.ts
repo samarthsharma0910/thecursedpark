@@ -24,15 +24,13 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
   };
   const grass = pbr(0x11190e, 0x35432a, 'grass', 50, 0.96, 2.2, { tileM: 1.4, seed: 11, weather: 0.38, accent: 0.5 });
   const pathBase = pbr(0x302d2a, 0x69675e, 'stone', 1, 0.97, 4, { tileM: 1.6, seed: 23, weather: 0.9, accent: 0.7 });
-  const path = new THREE.MeshPhysicalMaterial({
+  const path = new THREE.MeshStandardMaterial({
     map: pathBase.map,
     normalMap: pathBase.normalMap,
     roughnessMap: pathBase.roughnessMap,
     color: 0x85827b,
-    roughness: 0.44,
+    roughness: 0.62,
     metalness: 0.06,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.18,
   });
   path.userData.tileM = 1.6;
   path.normalScale.set(1.15, 1.15);
@@ -101,7 +99,10 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
       const center = bounds.getCenter(new THREE.Vector3());
       model.position.add(new THREE.Vector3(-center.x, -bounds.min.y, -center.z));
       model.traverse(object => {
-        if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
+        if (object instanceof THREE.Mesh) {
+          object.castShadow = false;
+          object.receiveShadow = false;
+        }
       });
       loadedModels.set(key, model);
       for (const at of pendingModelPositions.get(key) ?? []) attach(model, at);
@@ -130,13 +131,16 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
     const count = Math.max(1, Math.ceil(length / (segmentLength * 0.9)));
     for (let i = 0; i < count; i += 1) {
       const along = (i - (count - 1) / 2) * length / count;
-      loadModel(
-        '/models/footpath.glb',
-        new THREE.Vector3(x + (alongX ? along : 0), 0.01, z + (alongX ? 0 : along)),
-        segmentLength,
-        0.8,
-        alongX ? 0 : Math.PI / 2,
+      const fallback = new THREE.Mesh(
+        new THREE.BoxGeometry(segmentLength, 0.08, Math.max(1.1, width)),
+        trail,
       );
+      applyBoxUvScale(fallback.geometry, trail);
+      fallback.position.set(x + (alongX ? along : 0), 0.01, z + (alongX ? 0 : along));
+      fallback.rotation.y = alongX ? 0 : Math.PI / 2;
+      fallback.castShadow = false;
+      fallback.receiveShadow = true;
+      scene.add(fallback);
     }
   };
   const box = (m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, collide = true, groups = 0xFFFFFFFF) => {
@@ -1080,7 +1084,7 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
       Math.abs(x) < P - 2 && Math.abs(z) < P - 2 &&
       Math.abs(x) >= 2.6 && Math.abs(z) >= 2.6 && !inHouse(x, z) && !onPath(x, z, 0.4);
     let attempts = 0;
-    while (tufts.length < 1500 && attempts++ < 12000) {
+    while (tufts.length < 650 && attempts++ < 6000) {
       const x = (random() * 2 - 1) * (P - 2), z = (random() * 2 - 1) * (P - 2);
       if (!validGround(x, z)) continue;
       tufts.push({
@@ -1089,7 +1093,7 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
       });
     }
     attempts = 0;
-    while (rocks.length < 150 && attempts++ < 4000) {
+    while (rocks.length < 90 && attempts++ < 2500) {
       const x = (random() * 2 - 1) * (P - 2), z = (random() * 2 - 1) * (P - 2);
       if (!validGround(x, z)) continue;
       const sx = 0.18 + random() * 0.48, sy = 0.12 + random() * 0.22, sz = 0.18 + random() * 0.42;

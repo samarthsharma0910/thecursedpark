@@ -6,7 +6,7 @@ export const CONFIG = {
   instanceMaxPerCell: 350,
   fog: 0.048,
   /** Minimal POV render distance (meters) so the whole park never renders at once. */
-  renderDistance: 40,
+  renderDistance: 34,
   spawn: { x: 0, z: 9 },
   houses: [
     { x: -32, z: -26, w: 6, d: 5 },
@@ -17,8 +17,8 @@ export const CONFIG = {
   ],
   stepLen: { crouch: 0.62, walk: 1.3, run: 1.85 },
   batEvery: 6,
-  // Night clock (M2): 12:00 a.m. -> 4:00 a.m., 1 game hour = 3 real minutes
-  hourSeconds: 180,
+  // Night clock: 12:00 a.m. -> 4:00 a.m., 20 real minutes total (5 real min per game hour)
+  hourSeconds: 300,
   evilHour: 3,
   endHour: 4,
 };

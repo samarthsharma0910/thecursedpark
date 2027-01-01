@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
-const SIZE = 256;
+const SIZE = 128;
+const mapsCache = new Map<string, GeneratedMaps>();
 export type Pattern = 'rough' | 'brick' | 'wood' | 'stone' | 'bark' | 'rust' | 'paint' | 'grass';
 
 export interface PbrOptions {
@@ -291,8 +292,11 @@ export function pbr(
   bump = 3,
   options: PbrOptions = {},
 ): THREE.MeshStandardMaterial {
-  const maps = generateMaps(dark, light, pattern, rough, bump, options);
-  const anisotropy = options.anisotropy ?? 4;
+  const optionsKey = `${dark}|${light}|${pattern}|${rough}|${bump}|${options.seed ?? ''}|${options.weather ?? ''}|${options.accent ?? ''}`;
+  const cachedMaps = mapsCache.get(optionsKey);
+  const maps = cachedMaps ?? generateMaps(dark, light, pattern, rough, bump, options);
+  if (!cachedMaps) mapsCache.set(optionsKey, maps);
+  const anisotropy = options.anisotropy ?? 2;
   const material = new THREE.MeshStandardMaterial({
     map: makeTexture(maps.albedo, repeat, true, anisotropy),
     normalMap: makeTexture(maps.normal, repeat, false, anisotropy),
