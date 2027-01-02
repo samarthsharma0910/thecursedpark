@@ -1,6 +1,14 @@
 import { isPhoneDevice } from '../ui/mobile';
 
-const TOUCH_LOOK_SENSITIVITY = 2.15;
+const TOUCH_LOOK_SENSITIVITY = 2.0;
+const MAX_LOOK_DELTA = 75;
+
+const ICONS = {
+  run: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M9 20l2-5 3 2v4M6 12l4-3 3 2 3-1 3 2M10 9l-2 4"/></svg>',
+  use: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11V4a1.5 1.5 0 0 1 3 0v7"/><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0"/><path d="M15 11V6a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 12a1.5 1.5 0 0 1 2.4-1.8L9 13"/></svg>',
+  duck: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v8"/><path d="M8 9l4 4 4-4"/><path d="M6 18h12"/></svg>',
+  light: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l4 4-9 9H6v-4l9-9z"/><path d="M13 7l4 4"/><path d="M18 3l1-1M21 6l1-1"/></svg>',
+};
 
 export class Input {
   private keys = new Set<string>();
@@ -15,6 +23,8 @@ export class Input {
   private canvas: HTMLElement;
   private touchUi: HTMLElement | null = null;
   private lookEnabled = true;
+  private resetTouchState: (() => void) | null = null;
+  private syncRunBtn: ((active: boolean) => void) | null = null;
 
   constructor(canvas: HTMLElement, start: HTMLElement) {
     this.touch = isPhoneDevice();
@@ -38,7 +48,13 @@ export class Input {
     }, { capture: true });
     window.addEventListener('blur', () => {
       this.keys.clear();
-      this.stick.x = this.stick.z = 0;
+      this.resetTouchState?.();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.keys.clear();
+        this.resetTouchState?.();
+      }
     });
     const lock = () => this.requestMouseLock();
     start.addEventListener('click', () => {
@@ -71,6 +87,14 @@ export class Input {
       if (e.pointerId === lookPointerId) lookPointerId = -1;
     };
 
+    const prevReset = this.resetTouchState;
+    this.resetTouchState = () => {
+      prevReset?.();
+      lookPointerId = -1;
+      this.lookX = 0;
+      this.lookY = 0;
+    };
+
     canvas.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || !this.started || !this.lookEnabled) return;
       if (lookPointerId !== -1) return;
@@ -86,8 +110,8 @@ export class Input {
         lastY = e.clientY;
         return;
       }
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
+      const dx = Math.max(-MAX_LOOK_DELTA, Math.min(MAX_LOOK_DELTA, e.clientX - lastX));
+      const dy = Math.max(-MAX_LOOK_DELTA, Math.min(MAX_LOOK_DELTA, e.clientY - lastY));
       lastX = e.clientX;
       lastY = e.clientY;
       this.lookX += dx * TOUCH_LOOK_SENSITIVITY;
@@ -102,6 +126,8 @@ export class Input {
     if (!visible) {
       this.stick.x = this.stick.z = 0;
       this.keys.delete('ShiftLeft');
+      this.syncRunBtn?.(false);
+      this.resetTouchState?.();
     }
     if (this.touchUi) {
       this.touchUi.style.display = visible ? 'block' : 'none';
@@ -148,35 +174,62 @@ export class Input {
 
     const stop = (e: Event) => { e.stopPropagation(); };
 
-    // Single left-thumb movement joystick (no second joystick — touch screen anywhere to look around).
-    const padSize = 112;
+    // Single left-thumb movement joystick (no second joystick — touch anywhere on screen to look around).
+    const padSize = 114;
     const knobSize = 46;
-    const maxTravel = 34;
+    const maxTravel = 35;
 
     const pad = document.createElement('div');
     pad.style.cssText =
-      `position:absolute;left:calc(20px + env(safe-area-inset-left, 0px));` +
-      `bottom:calc(18px + env(safe-area-inset-bottom, 0px));` +
+      'position:absolute;left:calc(20px + env(safe-area-inset-left, 0px));' +
+      'bottom:calc(18px + env(safe-area-inset-bottom, 0px));' +
       `width:${padSize}px;height:${padSize}px;border-radius:50%;` +
       'pointer-events:auto;touch-action:none;' +
-      'border:2px solid rgba(235,229,219,0.28);background:rgba(8,10,12,0.38);' +
-      'box-shadow:inset 0 0 18px rgba(0,0,0,0.45);transition:border-color 0.15s ease;';
+      'border:1.5px solid rgba(235,229,219,0.28);background:rgba(10,13,16,0.42);' +
+      'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+      'box-shadow:inset 0 0 22px rgba(0,0,0,0.48),0 4px 16px rgba(0,0,0,0.35);' +
+      'transition:border-color 0.14s ease,background 0.14s ease;';
+
+    // Subtle inner direction guide ring.
+    const guide = document.createElement('div');
+    guide.style.cssText =
+      'position:absolute;inset:18px;border-radius:50%;' +
+      'border:1px dashed rgba(235,229,219,0.14);pointer-events:none;';
+    pad.append(guide);
 
     const knob = document.createElement('div');
     knob.style.cssText =
       `position:absolute;left:${(padSize - knobSize) / 2}px;top:${(padSize - knobSize) / 2}px;` +
       `width:${knobSize}px;height:${knobSize}px;border-radius:50%;` +
-      'background:rgba(235,229,219,0.34);border:1.5px solid rgba(255,250,240,0.55);' +
-      'box-shadow:0 2px 8px rgba(0,0,0,0.5);pointer-events:none;';
+      'background:radial-gradient(circle at 35% 32%, rgba(255,250,242,0.52), rgba(210,202,190,0.24));' +
+      'border:1.5px solid rgba(255,250,242,0.58);' +
+      'box-shadow:0 3px 10px rgba(0,0,0,0.55);pointer-events:none;will-change:transform;';
     pad.append(knob);
     ui.append(pad);
 
     let stickId = -1;
+    let padCenterX = 0;
+    let padCenterY = 0;
+
+    const resetStick = () => {
+      stickId = -1;
+      this.stick.x = 0;
+      this.stick.z = 0;
+      knob.style.transform = '';
+      pad.style.borderColor = 'rgba(235,229,219,0.28)';
+      pad.style.background = 'rgba(10,13,16,0.42)';
+    };
+
+    const prevReset = this.resetTouchState;
+    this.resetTouchState = () => {
+      prevReset?.();
+      resetStick();
+    };
+
     const updateStick = (e: PointerEvent) => {
       if (e.pointerId !== stickId) return;
-      const r = pad.getBoundingClientRect();
-      let x = (e.clientX - (r.left + r.width / 2)) / maxTravel;
-      let z = (e.clientY - (r.top + r.height / 2)) / maxTravel;
+      let x = (e.clientX - padCenterX) / maxTravel;
+      let z = (e.clientY - padCenterY) / maxTravel;
       const len = Math.hypot(x, z);
       if (len > 1) { x /= len; z /= len; }
       const deadzone = 0.08;
@@ -187,21 +240,21 @@ export class Input {
         this.stick.x = x;
         this.stick.z = z;
       }
-      knob.style.transform = `translate(${x * maxTravel}px,${z * maxTravel}px)`;
+      knob.style.transform = `translate3d(${x * maxTravel}px,${z * maxTravel}px,0)`;
     };
     const endStick = (e: PointerEvent) => {
       if (e.pointerId !== stickId) return;
-      stickId = -1;
-      this.stick.x = 0;
-      this.stick.z = 0;
-      knob.style.transform = '';
-      pad.style.borderColor = 'rgba(235,229,219,0.28)';
+      resetStick();
     };
     pad.addEventListener('pointerdown', e => {
       stop(e);
       if (stickId !== -1) return;
+      const r = pad.getBoundingClientRect();
+      padCenterX = r.left + r.width / 2;
+      padCenterY = r.top + r.height / 2;
       stickId = e.pointerId;
       pad.style.borderColor = 'rgba(235,229,219,0.62)';
+      pad.style.background = 'rgba(14,18,22,0.52)';
       try { pad.setPointerCapture(stickId); } catch { /* ignore */ }
       updateStick(e);
     });
@@ -209,40 +262,53 @@ export class Input {
     pad.addEventListener('pointerup', e => { stop(e); endStick(e); });
     pad.addEventListener('pointercancel', e => { stop(e); endStick(e); });
 
-    // Ergonomic right-side thumb button cluster.
+    const setActiveVisual = (el: HTMLElement, active: boolean, accent = false) => {
+      if (active) {
+        el.style.background = 'rgba(206,166,76,0.42)';
+        el.style.borderColor = 'rgba(245,214,132,0.92)';
+        el.style.color = '#fff8e8';
+        el.style.boxShadow = '0 0 16px rgba(232,192,96,0.38),0 3px 10px rgba(0,0,0,0.45)';
+      } else {
+        el.style.background = accent ? 'rgba(54,40,18,0.56)' : 'rgba(10,13,16,0.46)';
+        el.style.borderColor = accent ? 'rgba(232,198,106,0.68)' : 'rgba(235,229,219,0.32)';
+        el.style.color = '#efe9de';
+        el.style.boxShadow = '0 3px 12px rgba(0,0,0,0.45)';
+      }
+    };
+
     const makeRoundBtn = (
+      iconSvg: string,
       label: string,
       size: number,
-      right: string,
-      bottom: string,
+      posCss: string,
       down: (el: HTMLElement) => void,
-      up?: (el: HTMLElement) => void,
       accent = false,
     ) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = label;
+      b.setAttribute('aria-label', label);
+      b.innerHTML =
+        `<span style="display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none">${iconSvg}</span>` +
+        `<span style="font:600 8.5px 'Segoe UI',system-ui,sans-serif;letter-spacing:0.08em;margin-top:2px;pointer-events:none">${label}</span>`;
       b.style.cssText =
-        `position:absolute;right:calc(${right} + env(safe-area-inset-right, 0px));` +
-        `bottom:calc(${bottom} + env(safe-area-inset-bottom, 0px));` +
+        `position:absolute;${posCss}` +
         `width:${size}px;height:${size}px;border-radius:50%;padding:0;` +
         'pointer-events:auto;touch-action:none;' +
-        `border:${accent ? '2px solid rgba(232,198,106,0.65)' : '1.5px solid rgba(235,229,219,0.34)'};` +
-        `background:${accent ? 'rgba(62,46,20,0.52)' : 'rgba(8,10,12,0.44)'};` +
-        'color:#efe9de;font:600 10.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0.06em;' +
-        'display:grid;place-content:center;text-shadow:0 1px 3px #000;' +
-        'box-shadow:0 3px 10px rgba(0,0,0,0.45);transition:transform 0.08s ease,background 0.12s ease,border-color 0.12s ease;';
+        'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+        'text-shadow:0 1px 3px #000;' +
+        'transition:transform 0.08s ease,background 0.14s ease,border-color 0.14s ease,box-shadow 0.14s ease;';
+      setActiveVisual(b, false, accent);
       b.addEventListener('pointerdown', e => {
         e.preventDefault();
         stop(e);
         try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-        b.style.transform = 'scale(0.92)';
+        b.style.transform = 'scale(0.91)';
         down(b);
       });
       const release = (e: PointerEvent) => {
         stop(e);
         b.style.transform = '';
-        up?.(b);
       };
       b.addEventListener('pointerup', release);
       b.addEventListener('pointercancel', release);
@@ -250,58 +316,85 @@ export class Input {
       return b;
     };
 
-    const setActiveVisual = (el: HTMLElement, active: boolean) => {
-      el.style.background = active ? 'rgba(205,168,84,0.48)' : 'rgba(8,10,12,0.44)';
-      el.style.borderColor = active ? 'rgba(242,212,130,0.88)' : 'rgba(235,229,219,0.34)';
-    };
-
     const pressKey = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code }));
 
-    // Primary comfortable right-thumb arc: USE (biggest), RUN (hold), DUCK (toggle), TORCH.
-    makeRoundBtn('USE', 62, '20px', '22px', () => { this.used = true; }, undefined, true);
-    makeRoundBtn(
+    // RUN toggle directly ABOVE the left joystick (easy single left-thumb toggle — no impossible dual-hold!).
+    const runBtn = makeRoundBtn(
+      ICONS.run,
       'RUN',
-      54,
-      '96px',
-      '20px',
-      el => { this.keys.add('ShiftLeft'); setActiveVisual(el, true); },
-      el => { this.keys.delete('ShiftLeft'); setActiveVisual(el, false); },
+      50,
+      'left:calc(51px + env(safe-area-inset-left, 0px));bottom:calc(144px + env(safe-area-inset-bottom, 0px));',
+      el => {
+        const nowRunning = !this.keys.delete('ShiftLeft');
+        if (nowRunning) this.keys.add('ShiftLeft');
+        setActiveVisual(el, nowRunning);
+      },
+    );
+    this.syncRunBtn = (active: boolean) => setActiveVisual(runBtn, active);
+
+    // Ergonomic right-side thumb buttons: big USE, DUCK toggle, LIGHT toggle.
+    let torchOnVisual = true;
+    makeRoundBtn(
+      ICONS.use,
+      'USE',
+      66,
+      'right:calc(20px + env(safe-area-inset-right, 0px));bottom:calc(22px + env(safe-area-inset-bottom, 0px));',
+      () => { this.used = true; },
+      true,
     );
     makeRoundBtn(
+      ICONS.duck,
       'DUCK',
-      50,
-      '24px',
-      '98px',
+      52,
+      'right:calc(98px + env(safe-area-inset-right, 0px));bottom:calc(22px + env(safe-area-inset-bottom, 0px));',
       el => {
         const nowCrouching = !this.keys.delete('KeyC');
         if (nowCrouching) this.keys.add('KeyC');
         setActiveVisual(el, nowCrouching);
       },
     );
-    makeRoundBtn('LIGHT', 46, '92px', '88px', () => { this.torchToggle = true; });
+    const lightBtn = makeRoundBtn(
+      ICONS.light,
+      'LIGHT',
+      48,
+      'right:calc(28px + env(safe-area-inset-right, 0px));bottom:calc(100px + env(safe-area-inset-bottom, 0px));',
+      el => {
+        torchOnVisual = !torchOnVisual;
+        this.torchToggle = true;
+        setActiveVisual(el, torchOnVisual);
+      },
+    );
+    setActiveVisual(lightBtn, torchOnVisual);
 
-    // Compact utility pills stacked neatly on the upper-right below the small phone map.
+    // Clean frosted utility pill bar tucked neatly below the small phone mini-map.
     const utilRow = document.createElement('div');
     utilRow.style.cssText =
       'position:absolute;right:calc(12px + env(safe-area-inset-right, 0px));' +
-      'top:calc(132px + env(safe-area-inset-top, 0px));' +
-      'display:flex;gap:6px;pointer-events:auto;';
+      'top:calc(140px + env(safe-area-inset-top, 0px));' +
+      'display:flex;gap:5px;pointer-events:auto;';
     const makePill = (label: string, onTap: () => void) => {
       const p = document.createElement('button');
       p.type = 'button';
       p.textContent = label;
       p.style.cssText =
-        'padding:6px 9px;border-radius:999px;touch-action:none;' +
-        'border:1px solid rgba(235,229,219,0.28);background:rgba(10,12,14,0.52);' +
-        'color:#eae3d6;font:600 9.5px "Segoe UI",system-ui,sans-serif;letter-spacing:0.08em;' +
-        'text-shadow:0 1px 2px #000;';
+        'padding:6px 10px;border-radius:999px;touch-action:none;' +
+        'border:1px solid rgba(235,229,219,0.26);background:rgba(10,13,16,0.52);' +
+        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+        'color:#ede7dc;font:600 9px "Segoe UI",system-ui,sans-serif;letter-spacing:0.1em;' +
+        'text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,0.4);' +
+        'transition:transform 0.08s ease,background 0.12s ease;';
       p.addEventListener('pointerdown', e => {
         e.preventDefault();
         stop(e);
-        p.style.opacity = '0.65';
+        p.style.transform = 'scale(0.93)';
+        p.style.background = 'rgba(206,166,76,0.34)';
         onTap();
       });
-      const restore = (e: PointerEvent) => { stop(e); p.style.opacity = '1'; };
+      const restore = (e: PointerEvent) => {
+        stop(e);
+        p.style.transform = '';
+        p.style.background = 'rgba(10,13,16,0.52)';
+      };
       p.addEventListener('pointerup', restore);
       p.addEventListener('pointercancel', restore);
       utilRow.append(p);
