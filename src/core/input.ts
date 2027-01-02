@@ -185,8 +185,7 @@ export class Input {
       'bottom:calc(18px + env(safe-area-inset-bottom, 0px));' +
       `width:${padSize}px;height:${padSize}px;border-radius:50%;` +
       'pointer-events:auto;touch-action:none;' +
-      'border:1.5px solid rgba(235,229,219,0.28);background:rgba(10,13,16,0.42);' +
-      'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+      'border:1.5px solid rgba(235,229,219,0.32);background:rgba(10,13,16,0.52);' +
       'box-shadow:inset 0 0 22px rgba(0,0,0,0.48),0 4px 16px rgba(0,0,0,0.35);' +
       'transition:border-color 0.14s ease,background 0.14s ease;';
 
@@ -295,7 +294,6 @@ export class Input {
         `width:${size}px;height:${size}px;border-radius:50%;padding:0;` +
         'pointer-events:auto;touch-action:none;' +
         'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
         'text-shadow:0 1px 3px #000;' +
         'transition:transform 0.08s ease,background 0.14s ease,border-color 0.14s ease,box-shadow 0.14s ease;';
       setActiveVisual(b, false, accent);
@@ -378,8 +376,7 @@ export class Input {
       p.textContent = label;
       p.style.cssText =
         'padding:6px 10px;border-radius:999px;touch-action:none;' +
-        'border:1px solid rgba(235,229,219,0.26);background:rgba(10,13,16,0.52);' +
-        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+        'border:1px solid rgba(235,229,219,0.3);background:rgba(10,13,16,0.68);' +
         'color:#ede7dc;font:600 9px "Segoe UI",system-ui,sans-serif;letter-spacing:0.1em;' +
         'text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,0.4);' +
         'transition:transform 0.08s ease,background 0.12s ease;';
