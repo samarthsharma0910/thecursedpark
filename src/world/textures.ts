@@ -314,7 +314,15 @@ export function breakTiling(material: THREE.Material, scale = 0.035, strength = 
   standard.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBreakWorldPosition;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBreakWorldPosition = worldPosition.xyz;');
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+#ifdef USE_INSTANCING
+  vBreakWorldPosition = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#else
+  vBreakWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `
 #include <common>
