@@ -311,11 +311,11 @@ export function createLoading() {
   return {
     intro,
     done() { gameReady = true; },
-    fail() {
+    fail(detail?: string) {
       clearInterval(timer);
       q('h1').textContent = 'LOADING FAILED';
       q('h1').style.color = '#d1000f';
-      q('.center-text').textContent = 'Something went wrong.';
+      q('.center-text').textContent = detail ? `Error: ${detail}` : 'Something went wrong.';
     },
   };
 }
