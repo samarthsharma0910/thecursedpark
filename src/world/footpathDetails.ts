@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../shared/config';
 import { SIDE_PATHS } from './path';
+import { isPhoneDevice } from '../ui/mobile';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -18,7 +19,7 @@ function mulberry32(seed: number): () => number {
  * chipped speckles, damp grime, and subtle moss staining.
  */
 function createCrackedStonePbr(seed = 407): THREE.MeshStandardMaterial {
-  const size = 512;
+  const size = isPhoneDevice() ? 256 : 512;
   const rand = mulberry32(seed);
 
   const height = new Float32Array(size * size);
@@ -255,12 +256,13 @@ function createIrregularStoneGeo(seed: number): THREE.BufferGeometry {
  * - variant 2: scattered smaller spatters / footprints
  */
 function createBloodDecalTexture(variant: 0 | 1 | 2, seed: number): THREE.CanvasTexture {
-  const size = 512;
+  const size = isPhoneDevice() ? 256 : 512;
   const rand = mulberry32(seed);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, size, size);
+  if (size !== 512) ctx.scale(size / 512, size / 512);
 
   const drawBlob = (cx: number, cy: number, rx: number, ry: number, alpha: number, dark: boolean) => {
     ctx.save();
@@ -352,7 +354,7 @@ function createBloodDecalTexture(variant: 0 | 1 | 2, seed: number): THREE.Canvas
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = isPhoneDevice() ? 1 : 4;
   return tex;
 }
 
@@ -471,7 +473,9 @@ export function createFootpathDetails(scene: THREE.Scene): void {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.receiveShadow = true;
-    mesh.castShadow = true;
+    mesh.castShadow = !isPhoneDevice();
+    mesh.frustumCulled = false;
+    mesh.userData.noCull = true;
     scene.add(mesh);
   });
 
