@@ -47,8 +47,11 @@ export async function startGame() {
   ]);
   await load();
   const isPhone = isPhoneDevice();
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(isPhone ? Math.min(devicePixelRatio, 0.85) : Math.min(devicePixelRatio, 1));
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false,
+    powerPreference: isPhone ? 'default' : 'high-performance',
+  });
+  renderer.setPixelRatio(isPhone ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 1));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
@@ -101,8 +104,8 @@ export async function startGame() {
   const lighting = createLighting(scene);
   const sky = createSky(scene);
   const culler = createDistanceCuller(scene, {
-    maxDistance: isPhone ? Math.min(CONFIG.renderDistance, 36) : CONFIG.renderDistance,
-    spriteDistance: isPhone ? 20 : undefined,
+    maxDistance: isPhone ? Math.min(CONFIG.renderDistance, 34) : CONFIG.renderDistance,
+    spriteDistance: isPhone ? 24 : undefined,
     rescanFrames: isPhone ? 120 : 90,
   });
   try {
@@ -162,7 +165,14 @@ export async function startGame() {
   const control = createControlRoom(scene);
   const mirror = createMirrorHouse(scene);
   await nextFrame();
-  const cctv = createCctvRoom(scene, renderer);
+  const cctv = (() => {
+    try {
+      return createCctvRoom(scene, renderer);
+    } catch (error) {
+      console.warn('[game] CCTV room unavailable on this device:', error);
+      return Object.assign((_p: { x: number; y: number; z: number }, _use: boolean) => '', { update: () => {} });
+    }
+  })();
   const parkMap = createParkMap();
   parkMap.setTrees(map.treePositions);
   if (input.isTouchDevice()) parkMap.setVisible(false);
@@ -175,8 +185,7 @@ export async function startGame() {
       'position:fixed;top:calc(38px + env(safe-area-inset-top, 0px));' +
       'left:calc(12px + env(safe-area-inset-left, 0px));z-index:9;' +
       'width:34px;height:30px;padding:0;border-radius:999px;' +
-      'border:1px solid rgba(235,229,219,0.28);background:rgba(10,13,16,0.52);' +
-      'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+      'border:1px solid rgba(235,229,219,0.3);background:rgba(10,13,16,0.68);' +
       'color:#ede7dc;display:none;place-content:center;touch-action:manipulation;' +
       'box-shadow:0 2px 10px rgba(0,0,0,0.45);';
     btn.addEventListener('pointerdown', e => {
