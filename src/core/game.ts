@@ -19,6 +19,7 @@ import { createSky } from '../world/sky';
 import { createHud } from '../ui/hud';
 import { createHomeScreen } from '../ui/home';
 import { createDayTransition } from '../ui/dayTransition';
+import { tryLockLandscape } from '../ui/mobile';
 import { createDaySystem, MAX_DAYS } from './daySystem';
 import { createMenu } from '../ui/menu';
 import { createDiary } from '../ui/diary';
@@ -159,6 +160,27 @@ export async function startGame() {
   const cctv = createCctvRoom(scene, renderer);
   const parkMap = createParkMap();
   parkMap.setTrees(map.treePositions);
+  if (input.isTouchDevice()) parkMap.setVisible(false);
+  const mobilePauseBtn = input.isTouchDevice() ? (() => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '❚❚';
+    btn.setAttribute('aria-label', 'Pause');
+    btn.style.cssText =
+      'position:fixed;top:calc(30px + env(safe-area-inset-top, 0px));' +
+      'left:calc(14px + env(safe-area-inset-left, 0px));z-index:9;' +
+      'width:34px;height:28px;padding:0;border-radius:6px;' +
+      'border:1px solid rgba(235,229,219,0.28);background:rgba(10,12,14,0.5);' +
+      'color:#ede7dc;font-size:11px;display:none;place-content:center;touch-action:manipulation;';
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!gameStarted || menu.state.over || diary.open) return;
+      menu.pause(() => input.requestMouseLockWithRetry());
+    });
+    document.body.append(btn);
+    return btn;
+  })() : null;
   const rides = createRides(scene, {
     onSwingsStartle: () => audio.playSwingCreak(),
   });
@@ -311,6 +333,7 @@ export async function startGame() {
 
   home.playButton.addEventListener('click', () => {
     if (gameStarted || dayTransition.isActive()) return;
+    if (input.isTouchDevice()) tryLockLandscape();
     home.hideImmediate();
     playFullscreenVideo(introVideoUrl, () => {
       crazy.start();
@@ -410,6 +433,11 @@ export async function startGame() {
     stats.begin();
     const dt = Math.min(clock.getDelta(), 0.05);
     const activePlay = gameStarted && !dayTransition.isBlocking() && !handlingCaught && start.style.display === 'none' && !menu.state.paused && !menu.state.over && !diary.open;
+    if (input.isTouchDevice()) {
+      input.setTouchUiVisible(activePlay);
+      parkMap.setVisible(activePlay);
+      if (mobilePauseBtn) mobilePauseBtn.style.display = activePlay ? 'grid' : 'none';
+    }
     const use = activePlay ? input.takeUse() : (input.takeUse(), false);
     if (activePlay && input.takeDrop()) {
       const dropped = inv.drop();
