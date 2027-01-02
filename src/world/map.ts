@@ -171,7 +171,10 @@ export function createMap(scene: THREE.Scene, physics: RAPIER.World) {
   }
 
   // ground and paths
-  add(new THREE.PlaneGeometry(P * 2, P * 2), grass, 0, 0, 0).rotation.x = -Math.PI / 2;
+  const ground = add(new THREE.PlaneGeometry(P * 2, P * 2), grass, 0, 0, 0);
+  ground.rotation.x = -Math.PI / 2;
+  ground.frustumCulled = false;
+  ground.userData.noCull = true;
   solid(0, -0.5, 0, P * 2, 1, P * 2);
   addFootpathRun(0, 0, P * 2, 4, true);
   addFootpathRun(0, 0, P * 2, 4, false);
