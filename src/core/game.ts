@@ -50,7 +50,6 @@ export async function startGame() {
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: isPhone ? 'default' : 'high-performance',
-    precision: isPhone ? 'mediump' : 'highp',
   });
   renderer.setPixelRatio(isPhone ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 1));
   renderer.setSize(innerWidth, innerHeight);
