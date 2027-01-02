@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { on } from '../shared/events';
 import { ITEM_SLOTS, type HeldItem } from '../player/inventory';
 import { modelUrl } from '../world/models';
+import { isPhoneDevice } from './mobile';
 
 const ITEM_LABELS: Record<HeldItem, string> = {
   torch: 'Torch',
@@ -140,20 +141,33 @@ function renderGlbIcons(onReady: (icons: Partial<Record<HeldItem, string>>) => v
 }
 
 export function createHud() {
+  const isPhone = isPhoneDevice();
   const el = (id: string) => document.getElementById(id)!;
   const clock = el('clock'), info = el('info');
   clock.textContent = '12:00 a.m.';
+  if (isPhone) {
+    clock.style.top = 'calc(8px + env(safe-area-inset-top, 0px))';
+    clock.style.left = 'calc(14px + env(safe-area-inset-left, 0px))';
+    clock.style.fontSize = '15px';
+    info.style.bottom = 'calc(70px + env(safe-area-inset-bottom, 0px))';
+    info.style.fontSize = '13px';
+    info.style.padding = '0 130px';
+    info.style.boxSizing = 'border-box';
+  }
 
   const dayBadge = document.createElement('div');
   dayBadge.id = 'tcp-day-hud';
-  dayBadge.style.cssText =
-    'position:fixed;top:14px;right:18px;z-index:9;pointer-events:none;' +
-    'display:flex;align-items:center;gap:10px;' +
-    'font-family:Georgia,serif;text-shadow:0 1px 4px #000;';
+  dayBadge.style.cssText = isPhone
+    ? 'position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));right:calc(12px + env(safe-area-inset-right, 0px));z-index:9;pointer-events:none;display:flex;align-items:center;gap:6px;font-family:Georgia,serif;text-shadow:0 1px 4px #000;'
+    : 'position:fixed;top:14px;right:18px;z-index:9;pointer-events:none;display:flex;align-items:center;gap:10px;font-family:Georgia,serif;text-shadow:0 1px 4px #000;';
   const dayLabel = document.createElement('div');
-  dayLabel.style.cssText = 'font-size:13px;letter-spacing:0.22em;color:#dfe6ff;opacity:0.86';
+  dayLabel.style.cssText = isPhone
+    ? 'font-size:10.5px;letter-spacing:0.18em;color:#dfe6ff;opacity:0.86'
+    : 'font-size:13px;letter-spacing:0.22em;color:#dfe6ff;opacity:0.86';
   const heartsRow = document.createElement('div');
-  heartsRow.style.cssText = 'display:flex;gap:5px;font-size:13px;line-height:1';
+  heartsRow.style.cssText = isPhone
+    ? 'display:flex;gap:3px;font-size:11px;line-height:1'
+    : 'display:flex;gap:5px;font-size:13px;line-height:1';
   dayBadge.append(dayLabel, heartsRow);
   document.body.append(dayBadge);
 
@@ -168,23 +182,29 @@ export function createHud() {
   setDay(1, 3, 3);
 
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:9;font:11px Georgia,serif';
+  wrap.style.cssText = isPhone
+    ? 'position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:9;font:10px Georgia,serif'
+    : 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:9;font:11px Georgia,serif';
 
   const label = document.createElement('div');
   label.textContent = 'INVENTORY';
-  label.style.cssText = 'color:#d9ccb2cc;letter-spacing:0.14em;font-size:10px;text-shadow:0 1px 3px #000';
+  label.style.cssText = isPhone
+    ? 'display:none'
+    : 'color:#d9ccb2cc;letter-spacing:0.14em;font-size:10px;text-shadow:0 1px 3px #000';
 
   const staminaTrack = document.createElement('div');
-  staminaTrack.style.cssText =
-    'width:220px;height:6px;border-radius:99px;background:#17130fcc;border:1px solid #594b34;' +
-    'overflow:hidden;opacity:0.45;transition:opacity 0.25s ease;box-shadow:0 1px 4px rgba(0,0,0,0.6)';
+  staminaTrack.style.cssText = isPhone
+    ? 'width:154px;height:5px;border-radius:99px;background:#17130fcc;border:1px solid #594b34;overflow:hidden;opacity:0.45;transition:opacity 0.25s ease;box-shadow:0 1px 4px rgba(0,0,0,0.6)'
+    : 'width:220px;height:6px;border-radius:99px;background:#17130fcc;border:1px solid #594b34;overflow:hidden;opacity:0.45;transition:opacity 0.25s ease;box-shadow:0 1px 4px rgba(0,0,0,0.6)';
   const staminaFill = document.createElement('div');
   staminaFill.style.cssText =
     'width:100%;height:100%;background:linear-gradient(90deg,#c9a24b,#ebd07d);transition:width 0.08s linear';
   staminaTrack.append(staminaFill);
 
   const bag = document.createElement('div');
-  bag.style.cssText = 'display:flex;gap:6px;padding:5px 7px;background:#12100dcc;border:1px solid #594b34;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6)';
+  bag.style.cssText = isPhone
+    ? 'display:flex;gap:4px;padding:3px 5px;background:#12100dcc;border:1px solid #594b34;border-radius:7px;box-shadow:0 4px 12px rgba(0,0,0,0.6)'
+    : 'display:flex;gap:6px;padding:5px 7px;background:#12100dcc;border:1px solid #594b34;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6)';
   wrap.append(staminaTrack, label, bag);
   document.body.append(wrap);
 
@@ -204,8 +224,9 @@ export function createHud() {
       button.type = 'button';
       button.title = ITEM_LABELS[item];
       button.disabled = !owned;
+      const slotSize = isPhone ? 36 : 48;
       button.style.cssText =
-        `position:relative;width:48px;height:48px;padding:4px;border:2px solid ${isSelected ? '#e8c66a' : '#574a34'};` +
+        `position:relative;width:${slotSize}px;height:${slotSize}px;padding:${isPhone ? 3 : 4}px;border:2px solid ${isSelected ? '#e8c66a' : '#574a34'};` +
         `border-radius:6px;background:${isSelected ? '#4f3a1f' : '#1b1813'};` +
         `box-shadow:${isSelected ? '0 0 10px rgba(232,198,106,0.45)' : 'none'};` +
         `opacity:${owned ? '1' : '0.32'};cursor:${owned ? 'pointer' : 'default'};touch-action:manipulation`;
