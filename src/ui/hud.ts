@@ -152,9 +152,8 @@ export function createHud() {
     clock.style.letterSpacing = '0.06em';
     clock.style.padding = '4px 10px';
     clock.style.borderRadius = '999px';
-    clock.style.background = 'rgba(10,13,16,0.5)';
-    clock.style.border = '1px solid rgba(235,229,219,0.2)';
-    clock.style.backdropFilter = 'blur(6px)';
+    clock.style.background = 'rgba(10,13,16,0.66)';
+    clock.style.border = '1px solid rgba(235,229,219,0.24)';
     info.style.bottom = 'calc(76px + env(safe-area-inset-bottom, 0px))';
     info.style.fontSize = '12.5px';
     info.style.padding = '0 140px';
@@ -164,7 +163,7 @@ export function createHud() {
   const dayBadge = document.createElement('div');
   dayBadge.id = 'tcp-day-hud';
   dayBadge.style.cssText = isPhone
-    ? 'position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));right:calc(12px + env(safe-area-inset-right, 0px));z-index:9;pointer-events:none;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(10,13,16,0.5);border:1px solid rgba(235,229,219,0.2);backdrop-filter:blur(6px);font-family:Georgia,serif;text-shadow:0 1px 4px #000;'
+    ? 'position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));right:calc(12px + env(safe-area-inset-right, 0px));z-index:9;pointer-events:none;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(10,13,16,0.66);border:1px solid rgba(235,229,219,0.24);font-family:Georgia,serif;text-shadow:0 1px 4px #000;'
     : 'position:fixed;top:14px;right:18px;z-index:9;pointer-events:none;display:flex;align-items:center;gap:10px;font-family:Georgia,serif;text-shadow:0 1px 4px #000;';
   const dayLabel = document.createElement('div');
   dayLabel.style.cssText = isPhone
@@ -209,7 +208,7 @@ export function createHud() {
 
   const bag = document.createElement('div');
   bag.style.cssText = isPhone
-    ? 'display:flex;gap:5px;padding:4px 6px;background:rgba(12,13,15,0.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(212,186,126,0.34);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.55)'
+    ? 'display:flex;gap:5px;padding:4px 6px;background:rgba(12,13,15,0.74);border:1px solid rgba(212,186,126,0.38);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.55)'
     : 'display:flex;gap:6px;padding:5px 7px;background:#12100dcc;border:1px solid #594b34;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.6)';
   wrap.append(staminaTrack, label, bag);
   document.body.append(wrap);
