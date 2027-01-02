@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../shared/config';
+import { isPhoneDevice } from '../ui/mobile';
 
 function glow(color: string) {
   const c = document.createElement('canvas');
@@ -34,16 +35,18 @@ export function createSky(scene: THREE.Scene) {
     new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, fog: false }));
   sky.add(moon, halo, stars);
 
-  const light = new THREE.DirectionalLight(0x778aa8, 0.68);
+  const isPhone = isPhoneDevice();
+  const light = new THREE.DirectionalLight(0x778aa8, isPhone ? 0.82 : 0.68);
   light.position.copy(dir).multiplyScalar(120);
-  light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
-  Object.assign(light.shadow.camera, { left: -82, right: 82, top: 82, bottom: -82, near: 0.5, far: 230 });
-  light.shadow.camera.updateProjectionMatrix();
-  light.shadow.bias = -0.00015;
-  light.shadow.normalBias = 0.045;
-  light.shadow.normalBias = 0.08;
-  scene.add(sky, light, new THREE.HemisphereLight(0x242e46, 0x070a08, 0.38));
+  if (!isPhone) {
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    Object.assign(light.shadow.camera, { left: -82, right: 82, top: 82, bottom: -82, near: 0.5, far: 230 });
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.bias = -0.00015;
+    light.shadow.normalBias = 0.08;
+  }
+  scene.add(sky, light, new THREE.HemisphereLight(0x242e46, 0x070a08, isPhone ? 0.52 : 0.38));
 
   const map = glow('140,160,200');
   const puffs = Array.from({ length: 24 }, () => {
