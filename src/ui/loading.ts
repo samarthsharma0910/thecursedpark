@@ -185,6 +185,15 @@ const CSS = `
 @keyframes bgBreath{to{transform:scale(1.11) translateY(-1.2%)}}
 @keyframes mistDrift{to{transform:translateX(9%)}}
 @keyframes glowPulse{0%,100%{opacity:.85}50%{opacity:1}}
+@media (max-height:520px){
+  #loading .content{padding-bottom:26vh;gap:6px;}
+  #loading h1{font-size:clamp(22px,6vw,38px);}
+  #loading .panel{padding:0 0 6vh 0;gap:5px;}
+  #loading .bar-wrap{width:min(520px,76vw);}
+  #loading .bar{height:8px;}
+  #loading .center-text{margin-top:4px;font-size:13px;}
+  #loading .hint{bottom:1.8vh;font-size:10px;}
+}
 `;
 
 export function createLoading() {
@@ -316,6 +325,8 @@ export function createLoading() {
       q('h1').textContent = 'LOADING FAILED';
       q('h1').style.color = '#d1000f';
       q('.center-text').textContent = detail ? `Error: ${detail}` : 'Something went wrong.';
+      q('.center-text').style.color = '#f2b8b8';
+      q('.bar-wrap').style.display = 'none';
     },
   };
 }
