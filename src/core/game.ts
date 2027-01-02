@@ -32,6 +32,10 @@ import { on } from '../shared/events';
 import { createGrade, GRADE } from '../render/grade';
 import { createDistanceCuller } from '../render/culler';
 import { CONFIG, RIDE_POSITIONS } from '../shared/config';
+import { createRides } from '../world/rides';
+import { createAudio, AUDIO_CONFIG } from '../audio/sound';
+import { createEnemy, onEnemyProximity } from '../enemy/brain';
+import { createTestEnemy } from '../enemy/testEnemy';
 import introVideoUrl from '../../WhatsApp Video 2027-01-01 at 1.44.28 PM.mp4';
 import hiddenEndingUrl from '../../Hidden.mp4';
 import successEndingUrl from '../../Success.mp4';
@@ -114,13 +118,6 @@ export async function startGame() {
     console.warn('[game] Pre-warm render skipped after error:', error);
   }
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-  const [rideModule, audioModule, enemyModule, testEnemyModule] = await Promise.all([
-    import('../world/rides'), import('../audio/sound'), import('../enemy/brain'), import('../enemy/testEnemy'),
-  ]);
-  const { createRides } = rideModule;
-  const { createAudio, AUDIO_CONFIG } = audioModule;
-  const { createEnemy, onEnemyProximity } = enemyModule;
-  const { createTestEnemy } = testEnemyModule;
   let lastEnemyDanger = 0;
   onEnemyProximity(({ distance }) => {
     const danger = THREE.MathUtils.clamp(1 - distance / GRADE.dangerRange, 0, 1);
