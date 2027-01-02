@@ -244,23 +244,23 @@ const HOME_CSS = `
   display:flex;justify-content:flex-end;
 }
 body.tcp-mobile #start.tcp-home .home-center{
-  gap:16px;
+  gap:18px;
 }
 body.tcp-mobile #start.tcp-home .home-title{
-  font-size:clamp(22px,6vw,34px);
-  letter-spacing:.2em;text-indent:.2em;
+  font-size:clamp(22px,5.8vw,34px);
+  letter-spacing:.22em;text-indent:.22em;
 }
 body.tcp-mobile #start.tcp-home .home-actions{
-  gap:8px;
+  gap:10px;
 }
 body.tcp-mobile #start.tcp-home .tcp-play-link{
-  font-size:15px;padding:6px 22px;
+  font-size:15px;padding:10px 28px;min-height:40px;
 }
 body.tcp-mobile #start.tcp-home .tcp-settings-link{
-  font-size:11.5px;padding:5px 22px;
+  font-size:11.5px;padding:8px 26px;min-height:36px;
 }
 body.tcp-mobile #start.tcp-home .home-settings-panel{
-  padding:18px 20px 16px;
+  padding:18px 20px 16px;border-radius:10px;
 }
 `;
 
