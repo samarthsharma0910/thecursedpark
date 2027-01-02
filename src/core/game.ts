@@ -50,6 +50,7 @@ export async function startGame() {
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: isPhone ? 'default' : 'high-performance',
+    precision: isPhone ? 'mediump' : 'highp',
   });
   renderer.setPixelRatio(isPhone ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 1));
   renderer.setSize(innerWidth, innerHeight);
@@ -202,7 +203,7 @@ export async function startGame() {
   });
   await nextFrame();
   const playFullscreenVideo = (src: string, onDone: () => void, muteGameAudio = false) => {
-    document.exitPointerLock();
+    try { document.exitPointerLock?.(); } catch { /* ignore */ }
     if (muteGameAudio) audio.setMuted(true);
 
     const overlay = document.createElement('div');
@@ -378,11 +379,11 @@ export async function startGame() {
     if (!gameStarted || start.style.display !== 'none' || menu.state.over || dayTransition.isBlocking() || handlingCaught) return;
     if (e.code === 'KeyJ' && !menu.state.paused) {
       diary.toggle();
-      if (diary.open) document.exitPointerLock();
+      if (diary.open) { try { document.exitPointerLock?.(); } catch { /* ignore */ } }
     }
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (e.code === 'Escape' && diary.open) { diary.close(); return; }
-      if (e.code === 'KeyP') document.exitPointerLock();
+      if (e.code === 'KeyP') { try { document.exitPointerLock?.(); } catch { /* ignore */ } }
       menu.pause(() => input.requestMouseLockWithRetry());
     }
   });
