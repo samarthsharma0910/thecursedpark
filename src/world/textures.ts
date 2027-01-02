@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isPhoneDevice } from '../ui/mobile';
 
 const SIZE = 128;
 const mapsCache = new Map<string, GeneratedMaps>();
@@ -296,7 +297,7 @@ export function pbr(
   const cachedMaps = mapsCache.get(optionsKey);
   const maps = cachedMaps ?? generateMaps(dark, light, pattern, rough, bump, options);
   if (!cachedMaps) mapsCache.set(optionsKey, maps);
-  const anisotropy = options.anisotropy ?? 2;
+  const anisotropy = isPhoneDevice() ? 1 : (options.anisotropy ?? 2);
   const material = new THREE.MeshStandardMaterial({
     map: makeTexture(maps.albedo, repeat, true, anisotropy),
     normalMap: makeTexture(maps.normal, repeat, false, anisotropy),
