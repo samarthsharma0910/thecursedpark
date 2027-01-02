@@ -19,7 +19,7 @@ interface CullEntry {
   maxDist: number;
 }
 
-const BIG_GROUND_EXTENT = 100;
+const BIG_GROUND_EXTENT = 65;
 
 /**
  * Lightweight POV distance culler (zero texture/model changes, zero per-frame allocations).
