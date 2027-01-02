@@ -5,6 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { CONFIG } from '../shared/config';
 import { on } from '../shared/events';
+import { isPhoneDevice } from '../ui/mobile';
 
 export const GRADE = {
   lift: new THREE.Vector3(0.004, 0.003, 0.009),
@@ -162,6 +163,7 @@ export function createGrade(
   camera: THREE.Camera,
 ): GradeEffect {
   renderer.info.autoReset = false;
+  const skipPostOnPhone = isPhoneDevice();
   let composer: EffectComposer | null = null;
   let gradePass: ShaderPass | null = null;
   let target: THREE.WebGLRenderTarget | null = null;
@@ -171,7 +173,7 @@ export function createGrade(
   let hour = 0;
   let hourTarget = 0;
 
-  try {
+  if (!skipPostOnPhone) try {
     if (renderer.capabilities.isWebGL2) {
       target = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {
         type: THREE.UnsignedByteType,
