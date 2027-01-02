@@ -3,6 +3,7 @@ import { on } from '../shared/events';
 import type { Vec3 } from '../shared/types';
 import { RIDE_POSITIONS, type EnemyReveal } from '../world/rides';
 import { SIDE_PATHS } from '../world/path';
+import { isPhoneDevice } from './mobile';
 
 export interface ParkMapOptions {
   /** Initial expanded state (false = compact handheld corner map, true = held full map). */
@@ -31,16 +32,17 @@ export function createParkMap(options: ParkMapOptions = {}) {
     solved.add(reward);
   });
 
+  const isPhone = isPhoneDevice();
   const dim = document.createElement('div');
   dim.style.cssText = 'position:fixed;inset:0;background:rgba(4,3,2,0.58);backdrop-filter:blur(2px);z-index:6;display:none;pointer-events:none';
   document.body.append(dim);
 
   const wrap = document.createElement('div');
   wrap.style.cssText =
-    'position:fixed;right:16px;bottom:16px;z-index:8;pointer-events:none;' +
+    `position:fixed;right:16px;bottom:16px;z-index:8;pointer-events:${isPhone ? 'auto' : 'none'};` +
     'border:2px solid #9c8256;border-radius:10px;background:#17130e;' +
     'box-shadow:0 10px 30px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(255,232,185,0.14);' +
-    'padding:6px;transition:transform 0.16s ease, opacity 0.16s ease;';
+    'padding:6px;transition:transform 0.16s ease, opacity 0.16s ease;touch-action:manipulation;';
 
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'display:block;border-radius:6px;';
@@ -50,13 +52,20 @@ export function createParkMap(options: ParkMapOptions = {}) {
   document.body.append(wrap);
 
   function applyLayout(): void {
-    const size = expanded ? 640 : 168;
+    const compactSize = isPhone ? 84 : 168;
+    const size = expanded ? 640 : compactSize;
     canvas.width = size;
     canvas.height = size;
-    canvas.style.width = expanded ? 'min(82vmin, 680px)' : '168px';
-    canvas.style.height = expanded ? 'min(82vmin, 680px)' : '168px';
+    canvas.style.width = expanded
+      ? (isPhone ? 'min(74vh, 78vw)' : 'min(82vmin, 680px)')
+      : `${compactSize}px`;
+    canvas.style.height = expanded
+      ? (isPhone ? 'min(74vh, 78vw)' : 'min(82vmin, 680px)')
+      : `${compactSize}px`;
     if (expanded) {
       dim.style.display = 'block';
+      dim.style.pointerEvents = isPhone ? 'auto' : 'none';
+      wrap.style.zIndex = isPhone ? '90' : '8';
       wrap.style.left = '50%';
       wrap.style.top = '50%';
       wrap.style.right = 'auto';
@@ -64,36 +73,69 @@ export function createParkMap(options: ParkMapOptions = {}) {
       wrap.style.transform = 'translate(-50%, -50%)';
       wrap.style.background = 'linear-gradient(145deg, #2b2217, #1a140d)';
       wrap.style.borderColor = '#b4945e';
-      wrap.style.padding = '10px';
+      wrap.style.padding = isPhone ? '8px' : '10px';
       caption.style.color = '#e5d4ae';
-      caption.style.fontSize = '11px';
-      caption.textContent = 'The Cursed Park — Field Map  ·  Press M to close';
+      caption.style.fontSize = isPhone ? '10px' : '11px';
+      caption.style.marginTop = '5px';
+      caption.textContent = isPhone
+        ? 'Tap to close map'
+        : 'The Cursed Park — Field Map  ·  Press M to close';
     } else {
       dim.style.display = 'none';
+      dim.style.pointerEvents = 'none';
+      wrap.style.zIndex = '8';
       wrap.style.left = 'auto';
-      wrap.style.top = 'auto';
-      wrap.style.right = '16px';
-      wrap.style.bottom = '16px';
       wrap.style.transform = 'none';
       wrap.style.background = 'rgba(18, 15, 11, 0.9)';
       wrap.style.borderColor = '#8d754c';
-      wrap.style.padding = '6px';
-      caption.style.color = '#d9caa8';
-      caption.style.fontSize = '10px';
-      caption.textContent = 'Map [M]';
-      if (matchMedia('(pointer: coarse)').matches) {
-        wrap.style.top = '44px';
+      if (isPhone) {
+        wrap.style.top = 'calc(28px + env(safe-area-inset-top, 0px))';
+        wrap.style.right = 'calc(12px + env(safe-area-inset-right, 0px))';
         wrap.style.bottom = 'auto';
+        wrap.style.padding = '3px';
+        wrap.style.borderWidth = '1.5px';
+        wrap.style.borderRadius = '8px';
+        caption.style.color = '#d9caa8';
+        caption.style.fontSize = '8px';
+        caption.style.marginTop = '2px';
+        caption.textContent = 'MAP';
+      } else {
+        wrap.style.top = 'auto';
+        wrap.style.right = '16px';
+        wrap.style.bottom = '16px';
+        wrap.style.padding = '6px';
+        caption.style.color = '#d9caa8';
+        caption.style.fontSize = '10px';
+        caption.style.marginTop = '5px';
+        caption.textContent = 'Map [M]';
       }
     }
   }
   applyLayout();
 
+  const toggleMap = () => {
+    expanded = !expanded;
+    lastDrawAt = -1;
+    applyLayout();
+  };
+
+  if (isPhone) {
+    wrap.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleMap();
+    });
+    dim.addEventListener('pointerdown', e => {
+      if (!expanded) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleMap();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyM' && !e.repeat) {
-      expanded = !expanded;
-      lastDrawAt = -1;
-      applyLayout();
+      toggleMap();
     }
   });
 
@@ -386,6 +428,13 @@ export function createParkMap(options: ParkMapOptions = {}) {
       expanded = !expanded;
       lastDrawAt = -1;
       applyLayout();
+    },
+    setVisible(visible: boolean) {
+      wrap.style.display = visible ? 'block' : 'none';
+      if (!visible) {
+        dim.style.display = 'none';
+        expanded = false;
+      }
     },
   };
 }
