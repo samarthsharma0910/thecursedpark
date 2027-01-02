@@ -37,7 +37,7 @@ export function createDiary(scene: THREE.Scene) {
 
   const panel = document.createElement('div');
   panel.style.cssText =
-    'width:min(760px,92vw);max-height:80vh;overflow:auto;padding:22px 26px;' +
+    'width:min(760px,92vw);max-height:84vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 22px;' +
     'background:#1a1612;color:#e6dac0;border:2px solid #8a7046;border-radius:10px;' +
     'box-shadow:0 16px 48px rgba(0,0,0,0.85);font:14px/1.55 Georgia,serif';
 
