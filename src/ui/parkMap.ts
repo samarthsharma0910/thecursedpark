@@ -34,7 +34,9 @@ export function createParkMap(options: ParkMapOptions = {}) {
 
   const isPhone = isPhoneDevice();
   const dim = document.createElement('div');
-  dim.style.cssText = 'position:fixed;inset:0;background:rgba(4,3,2,0.58);backdrop-filter:blur(2px);z-index:6;display:none;pointer-events:none';
+  dim.style.cssText = isPhone
+    ? 'position:fixed;inset:0;background:rgba(4,3,2,0.72);z-index:6;display:none;pointer-events:none'
+    : 'position:fixed;inset:0;background:rgba(4,3,2,0.58);backdrop-filter:blur(2px);z-index:6;display:none;pointer-events:none';
   document.body.append(dim);
 
   const wrap = document.createElement('div');
@@ -95,8 +97,7 @@ export function createParkMap(options: ParkMapOptions = {}) {
         wrap.style.padding = '3px';
         wrap.style.borderWidth = '1px';
         wrap.style.borderColor = 'rgba(212,186,126,0.45)';
-        wrap.style.background = 'rgba(10,13,16,0.68)';
-        wrap.style.backdropFilter = 'blur(6px)';
+        wrap.style.background = 'rgba(10,13,16,0.84)';
         wrap.style.borderRadius = '8px';
         caption.style.color = '#e0d2b6';
         caption.style.fontSize = '8px';
