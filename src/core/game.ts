@@ -19,7 +19,7 @@ import { createSky } from '../world/sky';
 import { createHud } from '../ui/hud';
 import { createHomeScreen } from '../ui/home';
 import { createDayTransition } from '../ui/dayTransition';
-import { tryLockLandscape } from '../ui/mobile';
+import { tryLockLandscape, isPhoneDevice } from '../ui/mobile';
 import { createDaySystem, MAX_DAYS } from './daySystem';
 import { createMenu } from '../ui/menu';
 import { createDiary } from '../ui/diary';
@@ -46,15 +46,16 @@ export async function startGame() {
     new Promise<void>(resolve => window.setTimeout(resolve, 2000)),
   ]);
   await load();
+  const isPhone = isPhoneDevice();
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1));
+  renderer.setPixelRatio(isPhone ? Math.min(devicePixelRatio, 0.85) : Math.min(devicePixelRatio, 1));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isPhone;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+  if (!isPhone) renderer.shadowMap.needsUpdate = true;
   renderer.domElement.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     console.warn('[game] WebGL context lost; pausing render until restored.');
@@ -99,7 +100,11 @@ export async function startGame() {
   }
   const lighting = createLighting(scene);
   const sky = createSky(scene);
-  const culler = createDistanceCuller(scene, { maxDistance: CONFIG.renderDistance });
+  const culler = createDistanceCuller(scene, {
+    maxDistance: isPhone ? Math.min(CONFIG.renderDistance, 36) : CONFIG.renderDistance,
+    spriteDistance: isPhone ? 20 : undefined,
+    rescanFrames: isPhone ? 120 : 90,
+  });
   try {
     renderer.render(scene, camera);
   } catch (error) {
@@ -161,17 +166,19 @@ export async function startGame() {
   const parkMap = createParkMap();
   parkMap.setTrees(map.treePositions);
   if (input.isTouchDevice()) parkMap.setVisible(false);
-  const mobilePauseBtn = input.isTouchDevice() ? (() => {
+  const mobilePauseBtn = isPhone ? (() => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = '❚❚';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
     btn.setAttribute('aria-label', 'Pause');
     btn.style.cssText =
-      'position:fixed;top:calc(30px + env(safe-area-inset-top, 0px));' +
-      'left:calc(14px + env(safe-area-inset-left, 0px));z-index:9;' +
-      'width:34px;height:28px;padding:0;border-radius:6px;' +
-      'border:1px solid rgba(235,229,219,0.28);background:rgba(10,12,14,0.5);' +
-      'color:#ede7dc;font-size:11px;display:none;place-content:center;touch-action:manipulation;';
+      'position:fixed;top:calc(38px + env(safe-area-inset-top, 0px));' +
+      'left:calc(12px + env(safe-area-inset-left, 0px));z-index:9;' +
+      'width:34px;height:30px;padding:0;border-radius:999px;' +
+      'border:1px solid rgba(235,229,219,0.28);background:rgba(10,13,16,0.52);' +
+      'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);' +
+      'color:#ede7dc;display:none;place-content:center;touch-action:manipulation;' +
+      'box-shadow:0 2px 10px rgba(0,0,0,0.45);';
     btn.addEventListener('pointerdown', e => {
       e.preventDefault();
       e.stopPropagation();
@@ -372,6 +379,11 @@ export async function startGame() {
   });
 
   const clock = new THREE.Clock();
+  if (isPhone) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) clock.getDelta();
+    });
+  }
   const audioForward = new THREE.Vector3();
   const droppedItems: Array<{ item: HeldItem; body: RAPIER.RigidBody; mesh: THREE.Mesh }> = [];
   const dropColors: Record<HeldItem, number> = {
@@ -610,7 +622,7 @@ export async function startGame() {
       // Do not pass live entity coordinates to the map (only Ferris wheel reveals show a blip).
       safe('park map', () => parkMap.update(p, rides.controller.getLastEnemyReveal(), undefined, camera.rotation.y), undefined);
       // Only run the expensive CCTV offscreen render pass when near the CCTV room!
-      const nearCctv = Math.hypot(p.x - CONFIG.houses[4].x, p.z - CONFIG.houses[4].z) < 16;
+      const nearCctv = Math.hypot(p.x - CONFIG.houses[4].x, p.z - CONFIG.houses[4].z) < (isPhone ? 10 : 16);
       if (nearCctv) safe('CCTV render', () => cctv.update(dt, p), undefined);
       safe('gate physics', () => gates.update(dt), undefined);
     } else {
