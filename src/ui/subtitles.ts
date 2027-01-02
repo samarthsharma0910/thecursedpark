@@ -1,4 +1,5 @@
 import { on } from '../shared/events';
+import { isPhoneDevice } from './mobile';
 
 const INTRO_LINES: ReadonlyArray<{ text: string; duration: number }> = [
   { text: '12:00 a.m. — The park gates bolted shut behind you.', duration: 3.4 },
@@ -8,12 +9,17 @@ const INTRO_LINES: ReadonlyArray<{ text: string; duration: number }> = [
 ];
 
 export function createSubtitles() {
+  const isPhone = isPhoneDevice();
   const el = document.createElement('div');
-  el.style.cssText =
-    'position:fixed;left:50%;bottom:134px;transform:translateX(-50%);max-width:min(680px,88vw);' +
-    'text-align:center;color:#e6d9bf;font:italic 15px/1.45 Georgia,serif;' +
-    'text-shadow:0 2px 6px #000,0 0 12px rgba(0,0,0,0.85);' +
-    'pointer-events:none;z-index:12;opacity:0;transition:opacity 0.45s ease;';
+  el.style.cssText = isPhone
+    ? 'position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);max-width:min(460px,62vw);' +
+      'text-align:center;color:#e6d9bf;font:italic 12px/1.35 Georgia,serif;' +
+      'text-shadow:0 2px 6px #000,0 0 12px rgba(0,0,0,0.85);' +
+      'pointer-events:none;z-index:12;opacity:0;transition:opacity 0.45s ease;'
+    : 'position:fixed;left:50%;bottom:134px;transform:translateX(-50%);max-width:min(680px,88vw);' +
+      'text-align:center;color:#e6d9bf;font:italic 15px/1.45 Georgia,serif;' +
+      'text-shadow:0 2px 6px #000,0 0 12px rgba(0,0,0,0.85);' +
+      'pointer-events:none;z-index:12;opacity:0;transition:opacity 0.45s ease;';
   document.body.append(el);
 
   const queue: Array<{ text: string; duration: number; color?: string }> = [];
