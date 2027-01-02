@@ -6,6 +6,7 @@ void waitForLandscape().then(() => {
   const loading = createLoading();
   loading.intro.then(startGame).then(loading.done, (error) => {
     console.error(error);
-    loading.fail();
+    const msg = error instanceof Error ? error.message : String(error);
+    loading.fail(msg.slice(0, 120));
   });
 });
