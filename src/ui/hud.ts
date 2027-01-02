@@ -45,98 +45,98 @@ function makeFallbackIcon(item: HeldItem): string {
 }
 
 function renderGlbIcons(onReady: (icons: Partial<Record<HeldItem, string>>) => void): void {
+  // Skip creating an extra WebGL context on phones to avoid hitting mobile WebGL limits.
+  if (isPhoneDevice()) return;
   if (typeof document === 'undefined' || typeof WebGLRenderingContext === 'undefined') return;
-  let renderer: THREE.WebGLRenderer;
+  let renderer: THREE.WebGLRenderer | null = null;
   try {
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  } catch {
-    return;
-  }
-  renderer.setSize(96, 96);
-  renderer.setClearColor(0x000000, 0);
+    renderer.setSize(96, 96);
+    renderer.setClearColor(0x000000, 0);
 
-  const scene = new THREE.Scene();
-  scene.add(new THREE.AmbientLight(0xfff4e0, 1.35));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  key.position.set(2, 3, 4);
-  const rim = new THREE.DirectionalLight(0x9bb8e8, 0.9);
-  rim.position.set(-3, -1, -2);
-  scene.add(key, rim);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.AmbientLight(0xfff4e0, 1.35));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(2, 3, 4);
+    const rim = new THREE.DirectionalLight(0x9bb8e8, 0.9);
+    rim.position.set(-3, -1, -2);
+    scene.add(key, rim);
 
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-  camera.position.set(0, 0.15, 2.3);
-  camera.lookAt(0, 0, 0);
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+    camera.position.set(0, 0.15, 2.3);
+    camera.lookAt(0, 0, 0);
 
-  const snapshot = (obj: THREE.Object3D): string => {
-    const holder = new THREE.Group();
-    const clone = obj.clone(true);
-    clone.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(clone);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    clone.scale.setScalar(1.05 / maxDim);
-    clone.updateMatrixWorld(true);
-    box.setFromObject(clone);
-    const center = box.getCenter(new THREE.Vector3());
-    clone.position.sub(center);
-    holder.add(clone);
-    holder.rotation.set(0.28, -0.58, 0.14);
-    scene.add(holder);
-    renderer.render(scene, camera);
-    const url = renderer.domElement.toDataURL('image/png');
-    scene.remove(holder);
-    return url;
-  };
+    const snapshot = (obj: THREE.Object3D): string => {
+      const holder = new THREE.Group();
+      const clone = obj.clone(true);
+      clone.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(clone);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      clone.scale.setScalar(1.05 / maxDim);
+      clone.updateMatrixWorld(true);
+      box.setFromObject(clone);
+      const center = box.getCenter(new THREE.Vector3());
+      clone.position.sub(center);
+      holder.add(clone);
+      holder.rotation.set(0.28, -0.58, 0.14);
+      scene.add(holder);
+      renderer!.render(scene, camera);
+      const url = renderer!.domElement.toDataURL('image/png');
+      scene.remove(holder);
+      return url;
+    };
 
-  const icons: Partial<Record<HeldItem, string>> = {};
+    const icons: Partial<Record<HeldItem, string>> = {};
 
-  // Master key & note 3D thumbnails
-  const keyGroup = new THREE.Group();
-  const keyMat = new THREE.MeshStandardMaterial({ color: 0xd8b354, metalness: 0.78, roughness: 0.25 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 10, 20), keyMat);
-  ring.position.x = -0.34;
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.65, 10), keyMat);
-  shaft.rotation.z = Math.PI / 2;
-  shaft.position.x = 0.12;
-  const toothA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.05), keyMat);
-  toothA.position.set(0.28, -0.1, 0);
-  const toothB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.05), keyMat);
-  toothB.position.set(0.4, -0.08, 0);
-  keyGroup.add(ring, shaft, toothA, toothB);
-  icons.masterKey = snapshot(keyGroup);
+    // Master key & note 3D thumbnails
+    const keyGroup = new THREE.Group();
+    const keyMat = new THREE.MeshStandardMaterial({ color: 0xd8b354, metalness: 0.78, roughness: 0.25 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 10, 20), keyMat);
+    ring.position.x = -0.34;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.65, 10), keyMat);
+    shaft.rotation.z = Math.PI / 2;
+    shaft.position.x = 0.12;
+    const toothA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.05), keyMat);
+    toothA.position.set(0.28, -0.1, 0);
+    const toothB = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.05), keyMat);
+    toothB.position.set(0.4, -0.08, 0);
+    keyGroup.add(ring, shaft, toothA, toothB);
+    icons.masterKey = snapshot(keyGroup);
 
-  const noteGroup = new THREE.Group();
-  const page = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.88, 0.03),
-    new THREE.MeshStandardMaterial({ color: 0xe8ddb8, roughness: 0.85 }),
-  );
-  noteGroup.add(page);
-  icons.note = snapshot(noteGroup);
-  onReady({ ...icons });
-
-  const loader = new GLTFLoader();
-  const glbMap: Array<{ item: HeldItem; model: string }> = [
-    { item: 'torch', model: 'flashlight' },
-    { item: 'hammer', model: 'hammer' },
-  ];
-  let remaining = glbMap.length;
-  for (const entry of glbMap) {
-    loader.load(
-      modelUrl(entry.model),
-      gltf => {
-        icons[entry.item] = snapshot(gltf.scene);
-        onReady({ ...icons });
-        if (--remaining === 0) {
-          renderer.dispose();
-        }
-      },
-      undefined,
-      () => {
-        if (--remaining === 0) {
-          renderer.dispose();
-        }
-      },
+    const noteGroup = new THREE.Group();
+    const page = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.88, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xe8ddb8, roughness: 0.85 }),
     );
+    noteGroup.add(page);
+    icons.note = snapshot(noteGroup);
+    onReady({ ...icons });
+
+    const loader = new GLTFLoader();
+    const glbMap: Array<{ item: HeldItem; model: string }> = [
+      { item: 'torch', model: 'flashlight' },
+      { item: 'hammer', model: 'hammer' },
+    ];
+    let remaining = glbMap.length;
+    for (const entry of glbMap) {
+      loader.load(
+        modelUrl(entry.model),
+        gltf => {
+          try {
+            icons[entry.item] = snapshot(gltf.scene);
+            onReady({ ...icons });
+          } catch { /* keep fallback icon */ }
+          if (--remaining === 0) renderer?.dispose();
+        },
+        undefined,
+        () => {
+          if (--remaining === 0) renderer?.dispose();
+        },
+      );
+    }
+  } catch {
+    renderer?.dispose();
   }
 }
 
