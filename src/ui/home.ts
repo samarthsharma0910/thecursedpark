@@ -243,6 +243,25 @@ const HOME_CSS = `
 #start.tcp-home .setting-close-wrap{
   display:flex;justify-content:flex-end;
 }
+body.tcp-mobile #start.tcp-home .home-center{
+  gap:16px;
+}
+body.tcp-mobile #start.tcp-home .home-title{
+  font-size:clamp(22px,6vw,34px);
+  letter-spacing:.2em;text-indent:.2em;
+}
+body.tcp-mobile #start.tcp-home .home-actions{
+  gap:8px;
+}
+body.tcp-mobile #start.tcp-home .tcp-play-link{
+  font-size:15px;padding:6px 22px;
+}
+body.tcp-mobile #start.tcp-home .tcp-settings-link{
+  font-size:11.5px;padding:5px 22px;
+}
+body.tcp-mobile #start.tcp-home .home-settings-panel{
+  padding:18px 20px 16px;
+}
 `;
 
 export interface HomeScreenHandle {
