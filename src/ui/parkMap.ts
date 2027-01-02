@@ -89,13 +89,16 @@ export function createParkMap(options: ParkMapOptions = {}) {
       wrap.style.background = 'rgba(18, 15, 11, 0.9)';
       wrap.style.borderColor = '#8d754c';
       if (isPhone) {
-        wrap.style.top = 'calc(28px + env(safe-area-inset-top, 0px))';
+        wrap.style.top = 'calc(34px + env(safe-area-inset-top, 0px))';
         wrap.style.right = 'calc(12px + env(safe-area-inset-right, 0px))';
         wrap.style.bottom = 'auto';
         wrap.style.padding = '3px';
-        wrap.style.borderWidth = '1.5px';
+        wrap.style.borderWidth = '1px';
+        wrap.style.borderColor = 'rgba(212,186,126,0.45)';
+        wrap.style.background = 'rgba(10,13,16,0.68)';
+        wrap.style.backdropFilter = 'blur(6px)';
         wrap.style.borderRadius = '8px';
-        caption.style.color = '#d9caa8';
+        caption.style.color = '#e0d2b6';
         caption.style.fontSize = '8px';
         caption.style.marginTop = '2px';
         caption.textContent = 'MAP';
@@ -416,7 +419,7 @@ export function createParkMap(options: ParkMapOptions = {}) {
         }
       }
       const now = performance.now();
-      if (lastDrawAt >= 0 && now - lastDrawAt < 100) return;
+      if (lastDrawAt >= 0 && now - lastDrawAt < (isPhone ? 220 : 100)) return;
       lastDrawAt = now;
       draw(playerPos, reveal, yaw);
     },
